@@ -10,11 +10,10 @@ from contextlib import AbstractAsyncContextManager
 
 from fastapi import FastAPI
 
-from infrastructure.configuration.settings import get_settings
-from infrastructure.dependency_injection.chat_api import chat_api_services
-from infrastructure.shared.logging import configure_logging
-from presentation.http.app import create_app
-from presentation.http.services import HttpServices
+from infrastructure.configuration import get_settings
+from infrastructure.dependency_injection import chat_api_services
+from infrastructure.shared import configure_logging
+from presentation.http import HttpServices, create_app
 
 
 def app_factory() -> FastAPI:

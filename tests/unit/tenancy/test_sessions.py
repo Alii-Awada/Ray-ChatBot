@@ -6,15 +6,15 @@ import uuid
 
 import pytest
 
-from application.tenancy.sessions import (
+from application.tenancy import (
     AuthenticatedSession,
     AuthenticateSession,
     SessionForbidden,
     SessionUnauthorized,
+    TenantRegistry,
 )
-from application.tenancy.tenant_registry import TenantRegistry
-from domain.tenancy.session import SessionClaims
-from infrastructure.tenancy.session_tokens import SessionIssuer
+from domain.tenancy import SessionClaims
+from infrastructure.tenancy import SessionIssuer
 from tests.support.factories import make_manifest
 
 A = make_manifest("acme-store")

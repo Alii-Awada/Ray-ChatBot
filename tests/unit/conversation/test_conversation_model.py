@@ -7,24 +7,22 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from domain.conversation.context import select_context
-from domain.conversation.conversation import Conversation
-from domain.conversation.errors import (
+from domain.conversation import (
+    ChatbotConfiguration,
+    CitationRef,
+    Conversation,
     ConversationAccessDenied,
     ConversationArchivedError,
+    ConversationStatus,
+    Feedback,
     InvalidStateTransition,
     InvariantViolation,
     MessageNotRateable,
-)
-from domain.conversation.values import (
-    ChatbotConfiguration,
-    CitationRef,
-    ConversationStatus,
-    Feedback,
     MessageStatus,
     Role,
     TokenUsage,
     User,
+    select_context,
 )
 
 T0 = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)

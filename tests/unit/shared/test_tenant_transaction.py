@@ -6,7 +6,7 @@ from typing import Any, cast
 
 import pytest
 
-from infrastructure.shared.database import TenantTransaction
+from infrastructure.shared import TenantTransaction
 
 
 class _FailingCommit:

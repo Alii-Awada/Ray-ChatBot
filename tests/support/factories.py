@@ -7,7 +7,7 @@ import math
 import re
 from typing import Any
 
-from domain.tenancy.manifest import TenantManifest
+from domain.tenancy import TenantManifest
 
 TEST_EMBED_DIM = 64
 

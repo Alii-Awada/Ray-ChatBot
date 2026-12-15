@@ -3,12 +3,18 @@ from __future__ import annotations
 import uuid
 from decimal import Decimal
 
-from domain.commerce.products import Product
-from domain.knowledge.retrieval import RetrievedChunk
-from domain.skills.contract import SkillContext
-from infrastructure.skills.handoff import HandoffArgs, HandoffSkill
-from infrastructure.skills.page_navigator import PageNavigatorArgs, PageNavigatorSkill
-from infrastructure.skills.site_search import NO_RESULTS, SiteSearchArgs, SiteSearchSkill
+from domain.commerce import Product
+from domain.knowledge import RetrievedChunk
+from domain.skills import SkillContext
+from infrastructure.skills import (
+    NO_RESULTS,
+    HandoffArgs,
+    HandoffSkill,
+    PageNavigatorArgs,
+    PageNavigatorSkill,
+    SiteSearchArgs,
+    SiteSearchSkill,
+)
 from tests.support.fakes import FakeCatalog, FakeRetriever
 
 

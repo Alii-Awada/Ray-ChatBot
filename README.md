@@ -36,8 +36,10 @@ binding, per-tenant manifests) are already in place so Phase 2 does not need a r
 Layered architecture with four layers, each one top-level folder of the repository and one
 top-level Python package: `presentation/`, `application/`, `domain/`, `infrastructure/`
 (lowercase, as Python packages are). Imports use them directly, e.g.
-`from domain.conversation.conversation import Conversation`. Inside each layer, code is
-grouped by bounded context: `commerce`, `conversation`, `knowledge`, `llm`, `skills`, `tenancy`, `shared`.
+`from domain.conversation import Conversation`. Inside each layer there is
+one module per bounded context: `commerce`, `conversation`, `knowledge`, `llm`, `skills`, `tenancy`,
+`shared` (e.g. `domain/conversation.py`), split into sections that keep the former file
+boundaries.
 The root `pyproject.toml` packages the four layers (`chatbot-platform`); the process entry
 points in `services/` are uv workspace members that depend on it. Decisions: ADR-0004
 (bounded contexts), ADR-0005 (conversation model), ADR-0006 (one folder per layer), ADR-0007
@@ -46,8 +48,8 @@ repository root), ADR-0009 (audit fixes, cleanup and remaining technical debt).
 
 | Layer | Folder | Responsibility | Main components |
 | :--- | :--- | :--- | :--- |
-| **Presentation** | `presentation/` | User interaction and input collection: parse and validate requests, call use cases, shape responses | `http/`: app factory (`app.py`), middleware (request id, per-tenant CORS), endpoints (`routes.py` for the widget, `conversations.py` for REST), request/response models (`schemas.py`), session auth and use-case injection (`dependencies.py`), error → HTTP mapping (`errors.py`), SSE (`sse.py`), the `HttpServices` contract (`services.py`). `cli/ingestion.py`: the ingestion command line. The Preact widget (`apps/widget`) is the browser client of `http/`. |
-| **Application** | `application/` | Orchestration of workflows and use cases; application ports, DTOs and errors | `StartSession`, `SendMessage`, `CreateConversation`, `ArchiveConversation`, `DeleteConversation`, `SubmitFeedback`, `GetConversation(History)`, `ListConversations`, `AuthenticateSession` (→ `AuthenticatedSession` DTO), `ThrottleRequests`, `IngestionService`, `IngestionPipeline`, `HybridRetriever`, `Orchestrator`, `LLMGateway`, `SkillRegistry`, `CheckReadiness`; ports (`conversation/ports.py`, `RateLimiter`, `ManifestSource`, `SchemaInstaller`); errors (`conversation/errors.py`) |
+| **Presentation** | `presentation/` | User interaction and input collection: parse and validate requests, call use cases, shape responses | `http.py`: app factory (`app`), middleware (request id, per-tenant CORS), endpoints (`routes` for the widget, `conversations` for REST), request/response models (`schemas`), session auth and use-case injection (`dependencies`), error → HTTP mapping (`errors`), SSE (`sse`), the `HttpServices` contract (`services`). `cli.py`: the ingestion command line. The Preact widget (`apps/widget`) is the browser client of `http/`. |
+| **Application** | `application/` | Orchestration of workflows and use cases; application ports, DTOs and errors | `StartSession`, `SendMessage`, `CreateConversation`, `ArchiveConversation`, `DeleteConversation`, `SubmitFeedback`, `GetConversation(History)`, `ListConversations`, `AuthenticateSession` (→ `AuthenticatedSession` DTO), `ThrottleRequests`, `IngestionService`, `IngestionPipeline`, `HybridRetriever`, `Orchestrator`, `LLMGateway`, `SkillRegistry`, `CheckReadiness`; ports (`application/conversation.py` (ports section), `RateLimiter`, `ManifestSource`, `SchemaInstaller`); errors (`application/conversation.py` (errors section)) |
 | **Business/Domain** | `domain/` | Core rules, invariants and data integrity | `Conversation` aggregate and `Message`, value objects (`User`, `TokenUsage`, `ChatbotConfiguration`, `SessionClaims`, `TenantManifest`), domain services (context selection, guardrails, citation renumbering, chunking), domain events and errors, repository and provider ports (`Retriever`, `Embedder`, `ChunkRepository`, `ChatProvider`, `Skill`, ...) |
 | **Data Access/Infrastructure** | `infrastructure/` | Persistence, external APIs, configuration, dependency injection | Postgres repositories + unit of work, pgvector chunk store, `Database` + `schema.sql` (RLS), `OllamaClient`, `Crawler`, HTML cleaner, `SessionIssuer` (JWT), YAML manifest loader, built-in skills, logging, `InMemoryRateLimiter`; `configuration/` (env settings); `dependency_injection/` (containers for the chat API and the ingestion CLI) |
 
@@ -84,13 +86,13 @@ repository root), ADR-0009 (audit fixes, cleanup and remaining technical debt).
 ### Dependency injection
 
 Constructor injection, with no framework. Each process has one container in
-`infrastructure/dependency_injection/`:
+`infrastructure/dependency_injection.py`:
 
-- `chat_api.py`: `build_services(settings)` constructs every long-lived object once (Postgres
+- Chat API: `build_services(settings)` constructs every long-lived object once (Postgres
   pool, Ollama client, LLM gateway with its model routes, skills, orchestrator, session
   issuer, rate limiter, repositories behind `ConversationDeps`) and returns `AppServices`.
   `chat_api_services(settings)` opens it at startup and closes it at shutdown.
-- `ingestion.py`: `build_ingestion_service(settings)` binds `IngestionService`'s ports to the
+- Ingestion: `build_ingestion_service(settings)` binds `IngestionService`'s ports to the
   YAML manifest loader, the schema installer and a pipeline of crawler + chunk store + Ollama
   embedder.
 
@@ -98,7 +100,7 @@ The entry points join them: `services/chat-api/app/main.py` calls
 `create_app(lambda: chat_api_services(settings))`. The presentation layer sees only the
 `HttpServices` protocol, which `AppServices` satisfies (mypy checks this at that call).
 Per-request objects (the current visitor, use cases) are built by FastAPI dependencies in
-`presentation/http/dependencies.py` from those services. Tests inject fakes the same way:
+`presentation/http.py` from those services. Tests inject fakes the same way:
 `create_app(provided_services(fake_services))`.
 
 ### Layout
@@ -106,13 +108,14 @@ Per-request objects (the current visitor, use cases) are built by FastAPI depend
 ```text
 apps/widget/                     Preact widget (Vite → dist/widget.js), client of presentation/http
 apps/demo-site/                  demo customer website: React + Vite, one store for cart/orders, prerendered to static HTML
-presentation/     http/ (app, middleware, endpoints, schemas, dependencies, errors, SSE)
-                  cli/  (ingestion command line)
-application/      <context>/  use cases, application services, ports, DTOs, errors
-domain/           <context>/  entities, value objects, domain services, events, ports
-infrastructure/   <context>/  repositories, Postgres/pgvector, Ollama, crawler, JWT, YAML
-                  configuration/        environment settings
-                  dependency_injection/ containers (chat_api.py, ingestion.py)
+presentation/     http.py (app, middleware, endpoints, schemas, dependencies, errors, SSE)
+                  cli.py  (ingestion command line)
+application/      <context>.py  use cases, application services, ports, DTOs, errors
+domain/           <context>.py  entities, value objects, domain services, events, ports
+infrastructure/   <context>.py  repositories, Postgres/pgvector, Ollama, crawler, JWT, YAML
+                  schema.sql              tables and RLS (applied by init-db)
+                  configuration.py        environment settings
+                  dependency_injection.py containers (chat API, ingestion)
 tests/
   unit/           domain and application logic on in-memory fakes, by context
   integration/    adapters: Postgres/pgvector + RLS, crawler and cleaner, Ollama client

@@ -1,7 +1,7 @@
 """Enforce the layered architecture on the platform's core code.
 
 Each layer is one top-level folder of the repository (and one top-level Python package),
-grouped inside by bounded context.
+split into one module per bounded context (``<layer>/<context>.py``).
 Dependencies point Presentation -> Application -> Domain <- Infrastructure:
 
 presentation    <- user interaction and input collection (``http``, ``cli``): application
@@ -95,8 +95,19 @@ def test_repo_root_holds_exactly_the_four_layer_packages() -> None:
     assert not stray, f"modules outside a layer folder: {stray}"
 
 
-def test_core_files_found() -> None:
-    assert len(_core_files()) > 50
+def test_one_module_per_layer_and_context() -> None:
+    """Each layer holds one module per bounded context (``<layer>/<context>.py``)."""
+    expected = {
+        "presentation": {"http", "cli"},
+        "application": set(CONTEXTS),
+        "domain": set(CONTEXTS) - {"shared"},
+        "infrastructure": set(CONTEXTS) | {"configuration", "dependency_injection"},
+    }
+    for layer, contexts in expected.items():
+        modules = {p.stem for p in (REPO / layer).glob("*.py")} - {"__init__"}
+        assert modules == contexts, f"{layer}/: expected {sorted(contexts)}, got {sorted(modules)}"
+        subpackages = [p.name for p in (REPO / layer).iterdir() if (p / "__init__.py").exists()]
+        assert not subpackages, f"{layer}/ has subpackages: {subpackages}"
 
 
 @pytest.mark.parametrize("path", _core_files(), ids=_rel)

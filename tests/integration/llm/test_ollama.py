@@ -8,8 +8,8 @@ from typing import Any
 import httpx
 import pytest
 
-from application.llm.gateway import LLMGateway, Route
-from domain.llm.types import (
+from application.llm import LLMGateway, Route
+from domain.llm import (
     ChatMessage,
     ChatOptions,
     ProviderResponseError,
@@ -18,7 +18,7 @@ from domain.llm.types import (
     ToolCall,
     Usage,
 )
-from infrastructure.llm.ollama import OllamaClient, OllamaEmbedder
+from infrastructure.llm import OllamaClient, OllamaEmbedder
 
 
 def ndjson(*chunks: dict[str, Any]) -> bytes:

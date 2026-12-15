@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from domain.tenancy.manifest import normalize_origin
-from infrastructure.tenancy.manifest_loader import (
+from domain.tenancy import normalize_origin
+from infrastructure.tenancy import (
     ManifestError,
     load_manifest,
     load_manifest_dir,

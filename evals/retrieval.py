@@ -24,7 +24,7 @@ from pathlib import Path
 
 import yaml
 
-from domain.knowledge.retrieval import Retriever
+from domain.knowledge import Retriever
 
 
 @dataclass(frozen=True)
@@ -71,10 +71,10 @@ async def evaluate(
 
 
 async def _main(args: argparse.Namespace) -> int:
-    from application.knowledge.retrieval import HybridRetriever
-    from infrastructure.knowledge.pg_chunk_store import ChunkStore
-    from infrastructure.llm.ollama import OllamaClient, OllamaEmbedder
-    from infrastructure.shared.database import Database
+    from application.knowledge import HybridRetriever
+    from infrastructure.knowledge import ChunkStore
+    from infrastructure.llm import OllamaClient, OllamaEmbedder
+    from infrastructure.shared import Database
 
     db = Database(os.environ["DATABASE_URL"])
     await db.connect()

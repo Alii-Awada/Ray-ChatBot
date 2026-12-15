@@ -11,10 +11,9 @@ from typing import Any
 
 import pytest
 
-from application.knowledge.indexing import IngestReport
-from application.knowledge.ingestion_service import IngestionService
-from domain.tenancy.manifest import TenantManifest
-from presentation.cli.ingestion import run_cli
+from application.knowledge import IngestionService, IngestReport
+from domain.tenancy import TenantManifest
+from presentation.cli import run_cli
 from tests.support.factories import make_manifest
 
 MANIFEST = make_manifest("acme-store")

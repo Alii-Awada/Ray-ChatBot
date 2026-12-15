@@ -6,12 +6,12 @@ from typing import ClassVar
 import pytest
 from pydantic import BaseModel
 
-from application.skills.registry import (
+from application.skills import (
     SkillExecutionError,
     SkillLoadError,
     SkillRegistry,
 )
-from domain.skills.contract import SkillContext, SkillResult
+from domain.skills import SkillContext, SkillResult
 
 
 class EchoArgs(BaseModel):

@@ -5,20 +5,20 @@ from typing import Any
 
 import pytest
 
-from application.conversation.orchestrator import Orchestrator
-from application.conversation.ports import TurnEvent
-from application.conversation.prompt import asks_about_own_order
-from application.llm.gateway import LLMGateway, Route
-from application.skills.registry import SkillRegistry
-from domain.conversation.history import HistoryTurn
-from domain.knowledge.retrieval import RetrievedChunk
-from domain.llm.types import ChatMessage, ProviderUnavailableError
-from domain.skills.contract import OrderSnapshot
-from infrastructure.skills.handoff import HandoffSkill
-from infrastructure.skills.page_navigator import PageNavigatorSkill
-from infrastructure.skills.site_search import SiteSearchSkill
-from infrastructure.skills.suggest_items import SuggestItemsSkill
-from infrastructure.skills.view_order import ViewOrderSkill
+from application.conversation import Orchestrator, TurnEvent, asks_about_own_order
+from application.llm import LLMGateway, Route
+from application.skills import SkillRegistry
+from domain.conversation import HistoryTurn
+from domain.knowledge import RetrievedChunk
+from domain.llm import ChatMessage, ProviderUnavailableError
+from domain.skills import OrderSnapshot
+from infrastructure.skills import (
+    HandoffSkill,
+    PageNavigatorSkill,
+    SiteSearchSkill,
+    SuggestItemsSkill,
+    ViewOrderSkill,
+)
 from tests.support.factories import make_manifest
 from tests.support.fakes import FakeCatalog, FakeRetriever, ScriptedProvider, call, say
 

@@ -7,14 +7,11 @@ from typing import Any
 
 import pytest
 
-from application.commerce.product_indexing import ProductIndexer
-from application.knowledge.indexing import IngestionPipeline
-from domain.knowledge.chunking import Section, chunk_sections
-from domain.knowledge.documents import FetchedPage
-from infrastructure.commerce.pg_catalog import PgProductCatalog
-from infrastructure.commerce.product_markup import extract_products
-from infrastructure.knowledge.html_cleaner import clean_html
-from infrastructure.knowledge.pg_chunk_store import ChunkStore
+from application.commerce import ProductIndexer
+from application.knowledge import IngestionPipeline
+from domain.knowledge import FetchedPage, Section, chunk_sections
+from infrastructure.commerce import PgProductCatalog, extract_products
+from infrastructure.knowledge import ChunkStore, clean_html
 from tests.support.factories import TEST_EMBED_DIM, make_manifest
 
 pytestmark = pytest.mark.db

@@ -13,19 +13,20 @@ from datetime import UTC, datetime, timedelta
 from types import TracebackType
 from typing import Any
 
-from application.conversation.ports import ConversationDeps, TurnEvent
-from domain.conversation.conversation import Conversation, Message
-from domain.conversation.events import DomainEvent
-from domain.conversation.history import HistoryTurn
-from domain.conversation.values import (
+from application.conversation import ConversationDeps, TurnEvent
+from domain.conversation import (
     ChatbotConfiguration,
+    Conversation,
+    DomainEvent,
     Feedback,
+    HistoryTurn,
+    Message,
     MessageStatus,
     TokenUsage,
     User,
 )
-from domain.skills.contract import OrderSnapshot
-from domain.tenancy.manifest import TenantManifest
+from domain.skills import OrderSnapshot
+from domain.tenancy import TenantManifest
 
 
 class MemoryDB:

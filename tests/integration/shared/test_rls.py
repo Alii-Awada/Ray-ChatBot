@@ -14,7 +14,7 @@ import asyncpg
 import pytest
 import pytest_asyncio
 
-from infrastructure.shared.database import TENANT_TABLES
+from infrastructure.shared import TENANT_TABLES
 from tests.support.factories import TEST_EMBED_DIM
 
 pytestmark = pytest.mark.db

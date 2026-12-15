@@ -7,9 +7,9 @@ from typing import Any
 import asyncpg
 import pytest
 
-from application.knowledge.retrieval import HybridRetriever
-from domain.knowledge.chunking import Section, chunk_sections
-from infrastructure.knowledge.pg_chunk_store import ChunkStore
+from application.knowledge import HybridRetriever
+from domain.knowledge import Section, chunk_sections
+from infrastructure.knowledge import ChunkStore
 
 pytestmark = pytest.mark.db
 

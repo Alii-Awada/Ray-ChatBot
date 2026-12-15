@@ -2,16 +2,16 @@ from __future__ import annotations
 
 import pytest
 
-from domain.conversation.citations import SourceRegistry
-from domain.conversation.guardrails import (
+from domain.conversation import (
     ScopeVerdict,
+    SourceRegistry,
     apply_guardrails,
     decide_outcome,
     out_of_scope,
     strip_citation_markers,
 )
-from domain.skills.contract import Citation, SkillResult, cite
-from infrastructure.shared.logging import redact
+from domain.skills import Citation, SkillResult, cite
+from infrastructure.shared import redact
 
 HOSTS = {"acme.com"}
 

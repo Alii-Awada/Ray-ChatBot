@@ -8,10 +8,8 @@ from typing import Any
 
 import pytest
 
-from domain.conversation.conversation import Conversation
-from domain.conversation.values import CitationRef, MessageStatus, TokenUsage, User
-from infrastructure.conversation.pg_token_usage import PgTokenUsageService
-from infrastructure.conversation.pg_unit_of_work import PgUnitOfWorkFactory
+from domain.conversation import CitationRef, Conversation, MessageStatus, TokenUsage, User
+from infrastructure.conversation import PgTokenUsageService, PgUnitOfWorkFactory
 
 pytestmark = pytest.mark.db
 

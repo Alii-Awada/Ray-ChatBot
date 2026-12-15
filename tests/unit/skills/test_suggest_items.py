@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from application.skills.registry import SkillRegistry
-from domain.skills.contract import SkillContext
-from infrastructure.skills.suggest_items import NO_MATCHING_PRODUCT, SuggestItemsSkill
+from application.skills import SkillRegistry
+from domain.skills import SkillContext
+from infrastructure.skills import NO_MATCHING_PRODUCT, SuggestItemsSkill
 from tests.support.fakes import MENU_URL, FakeCatalog
 
 CTX = SkillContext(

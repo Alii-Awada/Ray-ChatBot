@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from domain.knowledge.chunking import Section, chunk_sections, estimate_tokens
+from domain.knowledge import Section, chunk_sections, estimate_tokens
 
 
 def words(n: int, prefix: str = "w") -> str:

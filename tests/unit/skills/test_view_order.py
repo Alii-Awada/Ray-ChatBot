@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import json
 
-from application.skills.registry import SkillRegistry
-from domain.skills.contract import OrderSnapshot, SkillContext
-from infrastructure.skills.view_order import NO_ORDER_DATA, ViewOrderArgs, ViewOrderSkill
+from application.skills import SkillRegistry
+from domain.skills import OrderSnapshot, SkillContext
+from infrastructure.skills import NO_ORDER_DATA, ViewOrderArgs, ViewOrderSkill
 
 CONFIG = {"cart_url": "https://shop.example/order", "track_url": "https://shop.example/track"}
 RAW = {

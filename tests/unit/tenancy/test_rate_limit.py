@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from application.tenancy.rate_limit import ThrottleRequests, client_address
-from application.tenancy.tenant_registry import TenantRegistry
-from infrastructure.shared.rate_limiter import InMemoryRateLimiter
+from application.tenancy import TenantRegistry, ThrottleRequests, client_address
+from infrastructure.shared import InMemoryRateLimiter
 from tests.support.factories import make_manifest
 
 A = make_manifest("acme-store")

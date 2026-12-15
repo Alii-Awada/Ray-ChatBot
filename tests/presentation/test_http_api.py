@@ -16,28 +16,29 @@ import httpx
 import pytest
 import pytest_asyncio
 
-from application.conversation.orchestrator import Orchestrator
-from application.knowledge.retrieval import HybridRetriever
-from application.llm.gateway import LLMGateway, Route
-from application.skills.registry import SkillRegistry
-from application.tenancy.tenant_registry import TenantRegistry
-from domain.knowledge.chunking import Section, chunk_sections
-from infrastructure.commerce.pg_catalog import PgProductCatalog
-from infrastructure.commerce.product_markup import extract_products
-from infrastructure.configuration.settings import Settings
-from infrastructure.dependency_injection.chat_api import (
+from application.conversation import Orchestrator
+from application.knowledge import HybridRetriever
+from application.llm import LLMGateway, Route
+from application.skills import SkillRegistry
+from application.tenancy import TenantRegistry
+from domain.knowledge import Section, chunk_sections
+from infrastructure.commerce import PgProductCatalog, extract_products
+from infrastructure.configuration import Settings
+from infrastructure.dependency_injection import (
     AppServices,
     build_conversation_deps,
 )
-from infrastructure.knowledge.pg_chunk_store import ChunkStore
-from infrastructure.shared.rate_limiter import InMemoryRateLimiter
-from infrastructure.skills.handoff import HandoffSkill
-from infrastructure.skills.page_navigator import PageNavigatorSkill
-from infrastructure.skills.site_search import SiteSearchSkill
-from infrastructure.skills.suggest_items import SuggestItemsSkill
-from infrastructure.skills.view_order import ViewOrderSkill
-from infrastructure.tenancy.session_tokens import SessionIssuer
-from presentation.http.app import create_app, provided_services
+from infrastructure.knowledge import ChunkStore
+from infrastructure.shared import InMemoryRateLimiter
+from infrastructure.skills import (
+    HandoffSkill,
+    PageNavigatorSkill,
+    SiteSearchSkill,
+    SuggestItemsSkill,
+    ViewOrderSkill,
+)
+from infrastructure.tenancy import SessionIssuer
+from presentation.http import create_app, provided_services
 from tests.support.factories import make_manifest
 from tests.support.fakes import ScriptedProvider, call, say
 
@@ -257,7 +258,7 @@ async def test_session_token_cannot_cross_tenants_or_conversations(harness: Harn
 async def test_auth_and_validation_errors(harness: Harness) -> None:
     assert (await harness.chat("garbage", "hi")).status_code == 401
     forged = SessionIssuer("y" * 48, 600)
-    from domain.tenancy.session import SessionClaims  # only this test forges tokens
+    from domain.tenancy import SessionClaims  # only this test forges tokens
 
     bad = forged.issue(SessionClaims("acme-store", uuid.uuid4(), A_ORIGIN, 1, uuid.uuid4()))
     assert (await harness.chat(bad, "hi")).status_code == 401
@@ -287,7 +288,7 @@ async def test_cors_preflight(harness: Harness) -> None:
 
 
 async def test_llm_failure_becomes_sse_error(harness: Harness) -> None:
-    from domain.llm.types import ProviderUnavailableError
+    from domain.llm import ProviderUnavailableError
 
     def boom(messages: Any, tools: Any) -> Any:
         raise ProviderUnavailableError("down")
@@ -413,7 +414,7 @@ async def test_conversations_are_private_to_their_visitor_and_tenant(harness: Ha
 
 
 async def test_failed_reply_leaves_the_user_message_flagged(harness: Harness) -> None:
-    from domain.llm.types import ProviderUnavailableError
+    from domain.llm import ProviderUnavailableError
 
     def boom(messages: Any, tools: Any) -> Any:
         raise ProviderUnavailableError("down")

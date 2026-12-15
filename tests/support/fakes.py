@@ -6,9 +6,9 @@ from collections.abc import AsyncIterator, Callable, Sequence
 from decimal import Decimal
 from typing import Any
 
-from domain.commerce.products import Product
-from domain.knowledge.retrieval import RetrievedChunk
-from domain.llm.types import ChatMessage, ChatOptions, StreamEvent, ToolCall, Usage
+from domain.commerce import Product
+from domain.knowledge import RetrievedChunk
+from domain.llm import ChatMessage, ChatOptions, StreamEvent, ToolCall, Usage
 
 Script = Callable[[list[ChatMessage], list[dict[str, Any]] | None], list[StreamEvent]]
 

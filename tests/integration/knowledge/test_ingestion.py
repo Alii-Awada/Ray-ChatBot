@@ -5,12 +5,9 @@ from typing import Any
 import httpx
 import pytest
 
-from application.knowledge.indexing import IngestionPipeline
-from application.knowledge.retrieval import HybridRetriever
-from domain.tenancy.manifest import SiteSource
-from infrastructure.knowledge.crawler import Crawler, _parse_sitemap, filter_urls
-from infrastructure.knowledge.html_cleaner import clean_html
-from infrastructure.knowledge.pg_chunk_store import ChunkStore
+from application.knowledge import HybridRetriever, IngestionPipeline
+from domain.tenancy import SiteSource
+from infrastructure.knowledge import ChunkStore, Crawler, _parse_sitemap, clean_html, filter_urls
 from tests.support.factories import make_manifest
 
 PAGE = """
@@ -163,7 +160,7 @@ class _MemoryChunks:
 
 
 async def test_index_pages_indexes_local_html_and_reports_bad_pages(embedder: Any) -> None:
-    from domain.knowledge.documents import FetchedPage
+    from domain.knowledge import FetchedPage
 
     store = _MemoryChunks()
     pipeline = IngestionPipeline(None, store, embedder, clean_html)  # type: ignore[arg-type]
@@ -195,7 +192,7 @@ class _OneSiteCrawler:
         return list(self._pages)
 
     async def fetch(self, url: str) -> Any:
-        from domain.knowledge.documents import FetchedPage
+        from domain.knowledge import FetchedPage
 
         final_url, html = self._pages[url]
         return FetchedPage(final_url, html)

@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import pytest
 
-from application.conversation.sessions import StartSession
-from application.shared.request_context import tenant_id_var
-from application.tenancy.rate_limit import ClientAddress, RateLimited, ThrottleRequests
-from application.tenancy.sessions import SessionForbidden
-from application.tenancy.tenant_registry import TenantRegistry
-from infrastructure.shared.rate_limiter import InMemoryRateLimiter
-from infrastructure.tenancy.session_tokens import SessionIssuer
+from application.conversation import StartSession
+from application.shared import tenant_id_var
+from application.tenancy import (
+    ClientAddress,
+    RateLimited,
+    SessionForbidden,
+    TenantRegistry,
+    ThrottleRequests,
+)
+from infrastructure.shared import InMemoryRateLimiter
+from infrastructure.tenancy import SessionIssuer
 from tests.support.factories import make_manifest
 from tests.support.memory import FakeCompletion, MemoryDB, make_deps
 

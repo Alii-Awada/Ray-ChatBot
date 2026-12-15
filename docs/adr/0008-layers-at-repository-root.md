@@ -45,3 +45,16 @@ the first thing visible at the repository root.
   packages with the same names.
 - Every import changed once (mechanical rename, no behaviour change); tooling paths (mypy, CI,
   Dockerfile, `chatbot.ps1 dev` reload dirs) list the four folders instead of `packages/`.
+
+## Amendment (2026-12-14): one module per layer and context
+- Each `<layer>/<context>/` package became one module, `<layer>/<context>.py` (for example
+  `domain/conversation.py`); `presentation/http.py`, `presentation/cli.py`,
+  `infrastructure/configuration.py` and `infrastructure/dependency_injection.py` likewise.
+  The core went from 104 Python files to 28. The former files are kept as sections of their
+  module (`# ---- <name> ----`), listed in the module docstring, in dependency order.
+- Imports read `from <layer>.<context> import X`. The layer and context rules are unchanged,
+  because the architecture test already worked at `layer.context` granularity; a new test
+  requires exactly one module per context in each layer and no subpackages.
+- Three clashing names were renamed during the merge (the conversation loggers, the two HTTP
+  routers, the two `_ERRORS` maps). `schema.sql` moved to `infrastructure/schema.sql`.
+- Module paths in the earlier ADRs (0001 to 0010) describe the layout of their time.

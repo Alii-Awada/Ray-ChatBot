@@ -17,7 +17,7 @@ import asyncpg
 import pytest
 import pytest_asyncio
 
-from infrastructure.shared.database import TENANT_TABLES
+from infrastructure.shared import TENANT_TABLES
 from tests.support.factories import TEST_EMBED_DIM, HashEmbedder
 
 _TABLES = ", ".join(TENANT_TABLES)
@@ -65,7 +65,7 @@ async def _ensure_database(dsn: str) -> None:
 
 @pytest_asyncio.fixture(scope="session")
 async def schema(owner_dsn: str) -> str:
-    from infrastructure.shared.database import apply_schema
+    from infrastructure.shared import apply_schema
 
     await _ensure_database(owner_dsn)
     conn = await asyncpg.connect(owner_dsn)
@@ -81,7 +81,7 @@ async def schema(owner_dsn: str) -> str:
 
 @pytest_asyncio.fixture
 async def db(schema: str, app_dsn: str) -> AsyncIterator[Any]:
-    from infrastructure.shared.database import Database
+    from infrastructure.shared import Database
 
     conn = await asyncpg.connect(schema)
     try:

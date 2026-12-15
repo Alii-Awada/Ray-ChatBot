@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from application.shared.health import CheckReadiness
+from application.shared import CheckReadiness
 
 
 async def test_readiness_reports_each_probe_and_treats_errors_as_down() -> None:

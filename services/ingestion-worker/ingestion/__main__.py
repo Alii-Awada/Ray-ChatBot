@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import sys
 
-from infrastructure.configuration.settings import IngestSettings
-from infrastructure.dependency_injection.ingestion import build_ingestion_service
-from infrastructure.shared.logging import configure_logging
-from presentation.cli.ingestion import run_cli
+from infrastructure.configuration import IngestSettings
+from infrastructure.dependency_injection import build_ingestion_service
+from infrastructure.shared import configure_logging
+from presentation.cli import run_cli
 
 
 def main(argv: list[str] | None = None) -> int:

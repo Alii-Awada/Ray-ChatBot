@@ -8,7 +8,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from presentation.http.middleware import context_and_cors
+from presentation.http import context_and_cors
 
 
 def _app() -> FastAPI:

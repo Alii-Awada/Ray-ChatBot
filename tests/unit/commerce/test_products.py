@@ -4,8 +4,8 @@ from decimal import Decimal
 
 import pytest
 
-from application.commerce.product_indexing import ProductIndexer
-from domain.commerce.products import (
+from application.commerce import ProductIndexer
+from domain.commerce import (
     Product,
     named_products,
     parse_price,
@@ -13,7 +13,7 @@ from domain.commerce.products import (
     search_terms,
     suggest,
 )
-from infrastructure.commerce.product_markup import extract_products
+from infrastructure.commerce import extract_products
 from tests.support.fakes import MENU_URL, menu_products
 
 

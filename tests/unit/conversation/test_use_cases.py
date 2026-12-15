@@ -6,41 +6,35 @@ import uuid
 
 import pytest
 
-from application.conversation.commands import (
+from application.conversation import (
     ArchiveConversation,
+    ConversationArchived,
+    ConversationDeps,
+    ConversationNotFound,
     CreateConversation,
     DeleteConversation,
-    SubmitFeedback,
-)
-from application.conversation.errors import (
-    ConversationArchived,
-    ConversationNotFound,
-    InvalidState,
-    MessageNotFound,
-    MessageTooLong,
-    RuleViolated,
-    ValidationFailed,
-)
-from application.conversation.ports import ConversationDeps, TurnEvent
-from application.conversation.queries import (
     GetConversation,
     GetConversationHistory,
+    InvalidState,
     ListConversations,
-)
-from application.conversation.send_message import (
+    MessageNotFound,
+    MessageTooLong,
     ProductItem,
     ProductSuggestions,
     ReplyCompleted,
     ReplyDelta,
     ReplyFailed,
+    RuleViolated,
     SendMessage,
     SendMessageEvent,
+    SubmitFeedback,
     ToolActivity,
+    TurnEvent,
+    ValidationFailed,
 )
-from domain.conversation.guardrails import GuardrailResult
-from domain.conversation.values import MessageStatus, Role, TokenUsage, User
-from domain.llm.types import ProviderUnavailableError
-from domain.skills.contract import Citation, ProductOffer
+from domain.conversation import GuardrailResult, MessageStatus, Role, TokenUsage, User
+from domain.llm import ProviderUnavailableError
+from domain.skills import Citation, ProductOffer
 from tests.support.factories import make_manifest
 from tests.support.memory import (
     FakeCompletion,

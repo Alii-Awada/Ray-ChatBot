@@ -5,7 +5,7 @@ import sys
 import uuid
 from pathlib import Path
 
-from domain.knowledge.retrieval import RetrievedChunk
+from domain.knowledge import RetrievedChunk
 
 _spec = importlib.util.spec_from_file_location(
     "evals_retrieval", Path(__file__).with_name("retrieval.py")
