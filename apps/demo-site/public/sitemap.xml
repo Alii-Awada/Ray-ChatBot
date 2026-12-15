@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>http://localhost:8080/</loc></url>
+  <url><loc>http://localhost:8080/menu</loc></url>
+  <url><loc>http://localhost:8080/ordering</loc></url>
+  <url><loc>http://localhost:8080/hours-location</loc></url>
+  <url><loc>http://localhost:8080/allergens</loc></url>
+  <url><loc>http://localhost:8080/catering</loc></url>
+  <url><loc>http://localhost:8080/faq</loc></url>
+  <url><loc>http://localhost:8080/contact</loc></url>
+</urlset>

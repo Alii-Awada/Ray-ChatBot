@@ -1,0 +1,143 @@
+openapi: 3.1.0
+info:
+  title: Data Provider API (v0 draft)
+  version: 0.1.0
+  description: |
+    Read-only API a customer implements so the assistant can answer signed-in users'
+    questions about their own account (`account_lookup` skill, Phase 2).
+
+    Rules:
+    - GET only. The platform never calls write methods and the skill registry refuses
+      any skill with side effects.
+    - Every call carries a service credential (identifies the platform) AND the end
+      user's identity taken from the host-signed JWT. The customer's API decides what that
+      user may see; the platform never takes a user id from chat text.
+    - Responses are trimmed to manifest-allowed fields before reaching the model and are
+      never stored in the vector index or long-term logs.
+servers:
+  - url: https://api.customer.example/assistant/v1
+security:
+  - serviceKey: []
+    endUser: []
+paths:
+  /profile:
+    get:
+      operationId: getProfile
+      summary: The signed-in user's profile
+      responses:
+        "200":
+          description: Profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Profile" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /orders:
+    get:
+      operationId: listOrders
+      summary: The signed-in user's most recent orders
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 20, default: 5 }
+      responses:
+        "200":
+          description: Orders, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [orders]
+                properties:
+                  orders:
+                    type: array
+                    items: { $ref: "#/components/schemas/Order" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /orders/{order_id}:
+    get:
+      operationId: getOrder
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema: { type: string, maxLength: 64 }
+      responses:
+        "200":
+          description: One order (only if it belongs to the signed-in user)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: Not found or not owned by this user }
+  /subscriptions:
+    get:
+      operationId: listSubscriptions
+      responses:
+        "200":
+          description: Active and past subscriptions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [subscriptions]
+                properties:
+                  subscriptions:
+                    type: array
+                    items: { $ref: "#/components/schemas/Subscription" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+components:
+  securitySchemes:
+    serviceKey:
+      type: http
+      scheme: bearer
+      description: Platform service credential, stored in the platform's secret manager.
+    endUser:
+      type: apiKey
+      in: header
+      name: X-End-User-Token
+      description: The end user's short-lived JWT, forwarded exactly as the host page issued it.
+  responses:
+    Unauthorized:
+      description: Missing/invalid service credential or end-user token
+  schemas:
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: string, pattern: "^-?\\d+(\\.\\d{1,2})?$", examples: ["79.99"] }
+        currency: { type: string, minLength: 3, maxLength: 3, examples: ["CAD"] }
+    Profile:
+      type: object
+      required: [user_id]
+      properties:
+        user_id: { type: string }
+        display_name: { type: string }
+        email: { type: string, format: email }
+        preferred_language: { type: string, examples: ["fr"] }
+        member_since: { type: string, format: date }
+    Order:
+      type: object
+      required: [order_id, status, placed_at]
+      properties:
+        order_id: { type: string }
+        status:
+          type: string
+          enum: [pending, processing, shipped, delivered, cancelled, returned]
+        placed_at: { type: string, format: date-time }
+        total: { $ref: "#/components/schemas/Money" }
+        tracking_url: { type: string, format: uri }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              quantity: { type: integer }
+    Subscription:
+      type: object
+      required: [subscription_id, plan, status]
+      properties:
+        subscription_id: { type: string }
+        plan: { type: string }
+        status: { type: string, enum: [active, paused, cancelled, past_due] }
+        renews_at: { type: string, format: date }
+        price: { $ref: "#/components/schemas/Money" }

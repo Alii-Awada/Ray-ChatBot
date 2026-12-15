@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Widget demo</title>
+    <style>
+      /* Hostile host CSS: the Shadow DOM must keep the widget looking right. */
+      * { font-family: "Comic Sans MS", cursive !important; color: hotpink; }
+      button { all: unset; }
+    </style>
+  </head>
+  <body>
+    <h1>Demo store</h1>
+    <p>The chat launcher is in the bottom-right corner.</p>
+    <!-- dev: `npm run dev` serves src directly; prod: point src at dist/widget.js -->
+    <script
+      type="module"
+      src="/src/index.tsx"
+      data-widget-key="pk_demo_store_0123456789abcdef"
+      data-api-url="http://localhost:8000"
+    ></script>
+  </body>
+</html>

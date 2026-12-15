@@ -1,0 +1,15 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+node_modules/
+apps/widget/dist/
+apps/demo-site/dist/
+apps/demo-site/dist-ssr/
+*.egg-info/
+.native/
+graphify-out/
+.claude/settings.local.json

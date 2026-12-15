@@ -1,0 +1,14 @@
+.git
+.env
+**/.venv
+**/node_modules
+**/dist
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+*.tar.gz
+*.bundle
+.native
+graphify-out
+.claude

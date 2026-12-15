@@ -1,0 +1,12 @@
+# Overlay: give the in-Docker Ollama (container mode) the NVIDIA GPU.
+# Needs Docker Desktop with the WSL 2 backend (Windows) or nvidia-container-toolkit (Linux).
+# .\chatbot.ps1 start -ContainerOllama adds it automatically when an NVIDIA GPU is found, via
+# COMPOSE_FILE=docker-compose.yml;docker-compose.gpu.yml in .env. By hand:
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
+# The default host mode does not need this: the Ollama installed on Windows uses the GPU itself.
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: all, capabilities: [gpu] }]

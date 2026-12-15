@@ -1,0 +1,87 @@
+# Phase 1 runs on one hard-coded tenant. This is the demo tenant used by
+# docker-compose and the example page in apps/widget/demo.html. Its website
+# (apps/demo-site) is Fern & Fire Pizzeria, a fictional wood-fired pizzeria in
+# Québec City with a menu, prices and a test order system.
+tenant_id: demo-store
+version: 1
+# Public, not a secret: bound to allowed_origins below.
+widget_key: pk_demo_store_0123456789abcdef
+allowed_origins:
+  - "http://localhost:5173"
+  - "http://localhost:8080"
+
+branding:
+  bot_name: "Fern & Fire Assistant"
+  primary_color: "#2F5D3A"
+  position: bottom-right
+  greeting: "Hi! Ask me about our pizzas, prices, hours or ordering. / Bonjour !"
+
+model:
+  tier: standard
+  max_output_tokens: 600
+  temperature: 0.2
+
+persona:
+  tone: friendly, concise
+  languages: [en, fr]
+  refuse_topics: [legal advice, competitor pricing]
+  # The bot only answers questions about these; anything else (coding, homework,
+  # general knowledge, writing tasks...) gets off_topic_reply. strict_scope: false
+  # turns the restriction off.
+  strict_scope: true
+  scope:
+    - "the pizzeria's menu (pizzas, small plates, desserts, drinks, ingredients, prices, vegetarian, vegan and gluten-free options)"
+    - "allergens, toppings and substitutions"
+    - "opening hours, location, parking, reservations and accessibility"
+    - "ordering online for pickup or delivery (delivery area, fees, minimum, payment, taxes, tips)"
+    - "order changes, cancellations, refunds and tracking"
+    - "events, catering, the mobile oven, gift cards and other restaurant services"
+    - "contacting the restaurant"
+  off_topic_reply:
+    en: "Sorry, I can only help with questions about Fern & Fire: our menu and prices, hours and location, and ordering for pickup or delivery."
+    fr: "Désolé, je peux seulement répondre aux questions sur Fern & Fire : notre menu et nos prix, nos heures et notre adresse, et les commandes pour emporter ou en livraison."
+
+skills:
+  site_search:
+    enabled: true
+    top_k: 5
+    min_similarity: 0.45
+    sources:
+      - type: sitemap
+        url: "http://localhost:8080/sitemap.xml"
+        recrawl: daily
+  page_navigator:
+    enabled: true
+    links:
+      menu: "http://localhost:8080/menu"
+      order: "http://localhost:8080/order"
+      track order: "http://localhost:8080/track"
+      pickup and delivery: "http://localhost:8080/ordering"
+      hours and location: "http://localhost:8080/hours-location"
+      allergens: "http://localhost:8080/allergens"
+      events and catering: "http://localhost:8080/catering"
+      faq: "http://localhost:8080/faq"
+      contact: "http://localhost:8080/contact"
+  account_lookup:
+    enabled: false
+  # Read-only ordering help: the bot suggests pizzas and other menu items with prices; the widget shows an
+  # "Add to order" card that adds them to the site's own cart, and Checkout opens /order.
+  suggest_items:
+    enabled: true
+    checkout_url: "http://localhost:8080/order"
+    max_items: 5
+  # Read-only: the bot reads the cart and recent orders the site shares from the visitor's
+  # browser (sent by the widget with each message) and answers about them; it changes nothing.
+  view_order:
+    enabled: true
+    cart_url: "http://localhost:8080/order"
+    track_url: "http://localhost:8080/track"
+  handoff:
+    enabled: true
+    channels:
+      email: hello@fernandfire.example
+      url: "http://localhost:8080/contact"
+
+limits:
+  requests_per_minute_per_ip: 20
+  monthly_message_quota: 50000

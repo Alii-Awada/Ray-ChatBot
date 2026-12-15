@@ -1,0 +1,79 @@
+# The repo root is the platform's core package: one top-level folder per architectural layer
+# (presentation, application, domain, infrastructure). The process entry points in services/*
+# are workspace members that depend on it.
+[project]
+name = "chatbot-platform"
+version = "0.3.0"
+description = "Embeddable AI chatbot platform, one top-level folder per layer"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic[email]>=2.9",
+    "pyyaml>=6.0",
+    "httpx>=0.27",
+    "asyncpg>=0.30",
+    "pgvector>=0.3.6",
+    "numpy>=1.26",
+    "beautifulsoup4>=4.12",
+    "pyjwt>=2.9",
+    "pydantic-settings>=2.6",
+]
+
+[project.optional-dependencies]
+# The HTTP presentation layer (presentation.http); the chat API installs it.
+http = ["fastapi>=0.115"]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["presentation", "application", "domain", "infrastructure"]
+
+[tool.uv.workspace]
+members = ["services/*"]
+
+[tool.uv.sources]
+chatbot-platform = { workspace = true }
+chat-api = { workspace = true }
+ingestion-worker = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "chat-api",
+    "ingestion-worker",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+    "mypy>=1.13",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests", "services", "evals"]
+addopts = "--import-mode=importlib"
+pythonpath = ["."]
+markers = [
+    "db: needs a PostgreSQL 16 + pgvector database (set TEST_DATABASE_URL)",
+    "ollama: needs a running Ollama server (set OLLAMA_BASE_URL and RUN_OLLAMA_TESTS=1)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC", "S", "SIM", "RUF"]
+ignore = ["S101"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["presentation", "application", "domain", "infrastructure", "tests", "app", "ingestion"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S108"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true

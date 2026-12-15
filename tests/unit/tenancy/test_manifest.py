@@ -1,0 +1,118 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from domain.tenancy.manifest import normalize_origin
+from infrastructure.tenancy.manifest_loader import (
+    ManifestError,
+    load_manifest,
+    load_manifest_dir,
+)
+from tests.support.factories import make_manifest
+
+REPO = Path(__file__).resolve().parents[3]
+
+VALID = """
+tenant_id: acme-store
+version: 3
+widget_key: pk_live_acme_0123456789abcdef
+allowed_origins: ["https://www.acme.com/", "https://Shop.acme.com"]
+skills:
+  page_navigator:
+    links:
+      returns: "https://www.acme.com/help/returns"
+  handoff:
+    channels:
+      email: support@acme.com
+      url: "https://help.acme.com/contact"
+"""
+
+
+def test_valid_manifest_normalizes_origins() -> None:
+    m = load_manifest(VALID)
+    assert m.allowed_origins == ["https://www.acme.com", "https://shop.acme.com"]
+    assert {"www.acme.com", "shop.acme.com", "help.acme.com"} <= m.allowed_hosts()
+
+
+def test_example_tenant_manifests_are_valid() -> None:
+    manifests = load_manifest_dir(REPO / "tenants")
+    assert manifests, "expected at least one example tenant"
+
+
+@pytest.mark.parametrize(
+    ("patch", "needle"),
+    [
+        ("tenant_id: Acme Store", "tenant_id"),
+        ("allowed_origins: ['https://acme.com/path']", "must not contain a path"),
+        ("allowed_origins: []", "allowed_origins"),
+        ("widget_key: short", "widget_key"),
+        ("unknown_key: 1", "unknown_key"),
+        ("branding: {primary_color: red}", "primary_color"),
+        (
+            "skills: {account_lookup: {enabled: true, provider_base_url: 'https://api.acme.com'}}",
+            "requires an 'auth' block",
+        ),
+        ("skills: {site_search: {sources: [{type: sitemap}]}}", "requires 'url'"),
+        (
+            "skills: {site_search: {sources: "
+            "[{type: urls, urls: ['https://a.com'], include: ['(']}]}}",
+            "invalid regex",
+        ),
+    ],
+)
+def test_invalid_manifests_rejected(patch: str, needle: str) -> None:
+    key = patch.split(":", 1)[0]
+    lines = VALID.strip().splitlines()
+    lines = lines[: lines.index("skills:")]  # drop the nested skills block entirely
+    lines = [ln for ln in lines if not ln.startswith(key + ":")]
+    text = "\n".join([*lines, patch])
+    with pytest.raises(ManifestError, match=needle):
+        load_manifest(text)
+
+
+def test_duplicate_widget_keys_rejected(tmp_path: Path) -> None:
+    (tmp_path / "a.yaml").write_text(VALID)
+    (tmp_path / "b.yaml").write_text(VALID.replace("tenant_id: acme-store", "tenant_id: other"))
+    with pytest.raises(ManifestError, match="duplicate widget_key"):
+        load_manifest_dir(tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("https://shop.example", "https://shop.example"),
+        ("https://shop.example/", "https://shop.example"),
+        ("HTTPS://Shop.Example", "https://shop.example"),
+        ("http://localhost:8080", "http://localhost:8080"),
+        ("http://LOCALHOST:8080/", "http://localhost:8080"),
+    ],
+)
+def test_configured_and_request_origins_are_normalized_alike(raw: str, expected: str) -> None:
+    """An ``Origin`` header matches its manifest entry whatever case or trailing slash."""
+    assert normalize_origin(raw) == expected
+    assert normalize_origin(f"  {raw}  ") == expected
+    assert make_manifest(allowed_origins=[raw]).allowed_origins == [expected]
+
+
+def test_a_missing_origin_normalizes_to_none() -> None:
+    assert normalize_origin(None) is None
+    assert normalize_origin("") is None
+
+
+def test_view_order_needs_its_cart_page_and_its_hosts_are_linkable() -> None:
+    with pytest.raises(ValidationError, match=r"view_order\.enabled requires cart_url"):
+        make_manifest(skills={"view_order": {"enabled": True}})
+    m = make_manifest(
+        skills={
+            "view_order": {
+                "enabled": True,
+                "cart_url": "https://orders.acme.example/cart",
+                "track_url": "https://track.acme.example/t",
+            }
+        }
+    )
+    assert m.skills.enabled_names()[-2:] == ["view_order", "handoff"]
+    assert {"orders.acme.example", "track.acme.example"} <= m.allowed_hosts()

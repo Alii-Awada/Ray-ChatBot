@@ -1,0 +1,6 @@
+# Overlay used by `.\chatbot.ps1 dev` (hot-reload mode): the chat API and ingestion run
+# natively with uv, so Postgres is published on the loopback interface for them.
+# Port 5433 avoids clashing with a Postgres you may already run on 5432.
+services:
+  postgres:
+    ports: ["127.0.0.1:5433:5432"]
