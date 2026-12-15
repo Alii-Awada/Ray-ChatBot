@@ -5,6 +5,11 @@ export interface Branding {
   primary_color: string;
   position: "bottom-right" | "bottom-left";
   greeting: string;
+  accent_color?: string | null;
+  header_color?: string | null;
+  surface_color?: string | null;
+  heading_font?: "system" | "serif";
+  corner_radius?: number;
 }
 
 export interface Session {
@@ -62,6 +67,13 @@ export async function createSession(apiUrl: string, widgetKey: string): Promise<
   });
   if (!resp.ok) throw new ApiError(resp.status, "session refused");
   return (await resp.json()) as Session;
+}
+
+/** The tenant's look, so the launcher matches the site before any chat (no session made). */
+export async function fetchBranding(apiUrl: string, widgetKey: string): Promise<Branding> {
+  const resp = await fetch(`${apiUrl}/v1/branding?widget_key=${encodeURIComponent(widgetKey)}`);
+  if (!resp.ok) throw new ApiError(resp.status, "branding refused");
+  return ((await resp.json()) as { branding: Branding }).branding;
 }
 
 /** Parse an SSE byte stream into events. Exported for tests. */

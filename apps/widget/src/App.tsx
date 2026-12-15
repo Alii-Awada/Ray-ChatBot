@@ -1,9 +1,18 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Session } from "./api";
-import { createSession, sendFeedback, streamChat } from "./api";
+import { createSession, fetchBranding, sendFeedback, streamChat } from "./api";
 import { addToHostCart, formatPrice, requestOrderSnapshot, safeUrl } from "./cart";
 import { type ChatMessage as Message, loadChat, saveChat } from "./memory";
 import { segment } from "./render";
+import { loadTheme, saveTheme, themeVars } from "./styles";
+
+const ChatIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+    stroke-linejoin="round" aria-hidden="true">
+    <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z" />
+    <path d="M8.5 11h.01M12 11h.01M15.5 11h.01" stroke-width="2.6" />
+  </svg>
+);
 
 const STATUS_TEXT: Record<string, string> = {
   site_search: "Searching the site…",
@@ -88,6 +97,8 @@ function Answer({ msg }: { msg: Message }) {
 export function App({ apiUrl, widgetKey }: { apiUrl: string; widgetKey: string }) {
   // The chat an earlier page of this tab left behind (see memory.ts), read once.
   const [restored] = useState(() => loadChat(widgetKey));
+  // Colours seen on an earlier visit, so the launcher matches the site before any session.
+  const [cachedTheme, setCachedTheme] = useState(() => loadTheme(widgetKey));
   const [open, setOpen] = useState(restored?.open ?? false);
   const [session, setSession] = useState<Session | null>(restored?.session ?? null);
   const [messages, setMessages] = useState<Message[]>(restored?.messages ?? []);
@@ -107,6 +118,7 @@ export function App({ apiUrl, widgetKey }: { apiUrl: string; widgetKey: string }
     const s = await createSession(apiUrl, widgetKey);
     expiresAt.current = Date.now() + (s.expires_in - 30) * 1000;
     setSession(s);
+    saveTheme(widgetKey, s.branding);
     return s;
   }
 
@@ -121,6 +133,18 @@ export function App({ apiUrl, widgetKey }: { apiUrl: string; widgetKey: string }
     else inputRef.current?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  // The current look from the server (the cache above may be from an older visit).
+  useEffect(() => {
+    if (session) return;
+    fetchBranding(apiUrl, widgetKey)
+      .then((b) => {
+        setCachedTheme(b);
+        saveTheme(widgetKey, b);
+      })
+      .catch(() => undefined); // unavailable: keep the cached or default look
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Remember the chat for the next page of this tab.
   useEffect(() => {
@@ -195,9 +219,9 @@ export function App({ apiUrl, widgetKey }: { apiUrl: string; widgetKey: string }
     await sendFeedback(apiUrl, session.session_token, msg.messageId, rating).catch(() => undefined);
   }
 
-  const branding = session?.branding;
+  const branding = session?.branding ?? cachedTheme;
   const side = branding?.position === "bottom-left" ? "left" : "right";
-  const style = branding ? { "--primary": branding.primary_color } : undefined;
+  const style = themeVars(branding);
   const title = branding?.bot_name ?? "Assistant";
 
   return (
@@ -205,7 +229,10 @@ export function App({ apiUrl, widgetKey }: { apiUrl: string; widgetKey: string }
       {open && (
         <div class="panel" role="dialog" aria-modal="false" aria-label={title}>
           <div class="header">
-            <span>{title}</span>
+            <span class="title">
+              {title}
+              <span class="sub">Answers from this site, with sources</span>
+            </span>
             <button type="button" onClick={close} aria-label="Close chat">×</button>
           </div>
           <div class="log" ref={logRef} aria-live="polite" aria-busy={busy}>
@@ -250,7 +277,7 @@ export function App({ apiUrl, widgetKey }: { apiUrl: string; widgetKey: string }
         aria-label={open ? "Close chat" : `Open chat with ${title}`}
         onClick={() => (open ? close() : setOpen(true))}
       >
-        {open ? "×" : "💬"}
+        {open ? <span aria-hidden="true" style={{ fontSize: "26px", lineHeight: 1 }}>×</span> : <ChatIcon />}
       </button>
     </div>
   );

@@ -181,6 +181,22 @@ async def test_session_requires_allowed_origin(harness: Harness) -> None:
     assert resp.headers["access-control-allow-origin"] == A_ORIGIN
 
 
+async def test_branding_is_origin_bound_and_creates_nothing(harness: Harness) -> None:
+    async def branding(manifest: Any = A, origin: str = A_ORIGIN) -> httpx.Response:
+        return await harness.client.get(
+            "/v1/branding", params={"widget_key": manifest.widget_key}, headers={"Origin": origin}
+        )
+
+    assert (await branding(origin="https://evil.example")).status_code == 403
+    assert (await branding(A, origin=B_ORIGIN)).status_code == 403
+    resp = await branding()
+    assert resp.status_code == 200
+    assert resp.json() == {"branding": A.branding.model_dump()}
+    assert resp.headers["access-control-allow-origin"] == A_ORIGIN
+    async with harness.db.tenant_tx(A.tenant_id) as conn:
+        assert await conn.fetchval("SELECT count(*) FROM conversations") == 0
+
+
 async def test_chat_streams_grounded_answer_and_feedback(harness: Harness) -> None:
     harness.provider.steps = [
         call("site_search", query="return window for unworn items"),

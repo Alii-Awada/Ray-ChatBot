@@ -53,12 +53,20 @@ class Branding(_Strict):
     primary_color: str = "#0B5FFF"
     position: Literal["bottom-right", "bottom-left"] = "bottom-right"
     greeting: str = Field(default="Hi! How can I help?", max_length=300)
+    # Optional theme, so the widget can match the site: accent (launcher, order buttons and
+    # the header underline), header background and panel surface default to the primary
+    # colour and white; heading_font picks a font family, never a free CSS value.
+    accent_color: str | None = None
+    header_color: str | None = None
+    surface_color: str | None = None
+    heading_font: Literal["system", "serif"] = "system"
+    corner_radius: int = Field(default=12, ge=0, le=24)
 
-    @field_validator("primary_color")
+    @field_validator("primary_color", "accent_color", "header_color", "surface_color")
     @classmethod
-    def _hex(cls, v: str) -> str:
-        if not _HEX_COLOR_RE.match(v):
-            raise ValueError("primary_color must be a #RRGGBB hex color")
+    def _hex(cls, v: str | None) -> str | None:
+        if v is not None and not _HEX_COLOR_RE.match(v):
+            raise ValueError("colors must be #RRGGBB hex values")
         return v
 
 

@@ -186,6 +186,10 @@ class SessionResponse(BaseModel):
     languages: list[str]
 
 
+class BrandingResponse(BaseModel):
+    branding: dict[str, Any]
+
+
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1)
     order: dict[str, Any] | None = Field(
@@ -580,6 +584,19 @@ async def create_session(body: SessionRequest, request: Request, svc: Svc) -> Se
         branding=started.manifest.branding.model_dump(),
         languages=started.manifest.persona.languages,
     )
+
+
+@widget_router.get("/v1/branding", response_model=BrandingResponse, tags=["widget"])
+async def widget_branding(
+    request: Request,
+    svc: Svc,
+    widget_key: Annotated[str, Query(min_length=16, max_length=128)],
+) -> BrandingResponse:
+    """The widget's look, so it matches the site before any chat: read-only, checked like
+    ``/v1/session`` (widget key + allowed Origin), and it creates no visitor or conversation."""
+    admitted = svc.start_session.admit(widget_key, request.headers.get("origin"))
+    enforce_rate_limit(request, svc, "branding", admitted.manifest.tenant_id)
+    return BrandingResponse(branding=admitted.manifest.branding.model_dump())
 
 
 @widget_router.post("/v1/chat", tags=["widget"])

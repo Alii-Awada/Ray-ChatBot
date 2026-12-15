@@ -12,7 +12,12 @@ allowed_origins:
 
 branding:
   bot_name: "Fern & Fire Assistant"
-  primary_color: "#2F5D3A"
+  primary_color: "#2F5D3A"     # fern: user messages, Send, Checkout
+  accent_color: "#D9532B"      # ember: launcher, Add to order, header underline
+  header_color: "#1C201D"      # charcoal, like the site header
+  surface_color: "#FFFDF8"     # paper
+  heading_font: serif
+  corner_radius: 6
   position: bottom-right
   greeting: "Hi! Ask me about our pizzas, prices, hours or ordering. / Bonjour !"
 

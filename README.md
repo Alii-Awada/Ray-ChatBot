@@ -16,7 +16,7 @@ binding, per-tenant manifests) are already in place so Phase 2 does not need a r
 | Widget (Preact, Shadow DOM, SSE streaming, citations, 👍/👎, keyboard + screen reader) | ✅ 11 KB gzipped |
 | Cart and order lookup (`view_order`): the site shares the visitor's cart and recent orders with the widget, which sends them with each message; the bot reads them as JSON and answers about items, totals and order status (read-only) | ✅ |
 | Temporary chat memory: the chat follows the visitor from page to page of the site (per tab, `sessionStorage`), cleared on refresh and when the tab closes | ✅ |
-| Chat API: `/v1/session`, `/v1/chat` (SSE), `/v1/feedback` (any of the visitor's conversations), `/healthz`, `/readyz` | ✅ |
+| Chat API: `/v1/branding` (the widget's look, origin-bound, creates nothing), `/v1/session`, `/v1/chat` (SSE), `/v1/feedback` (any of the visitor's conversations), `/healthz`, `/readyz` | ✅ |
 | Conversations REST API: `/api/conversations` (create, list, get, delete, archive, messages with SSE replies, rate a reply) | ✅ |
 | Tenant resolved server-side from widget key + `Origin`; session token bound to origin | ✅ |
 | Skill framework: read-only contract, registry refuses `side_effects=True`, auth/scope filtering, per-call trace | ✅ |

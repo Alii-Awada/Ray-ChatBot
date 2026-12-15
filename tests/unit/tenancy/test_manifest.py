@@ -51,6 +51,9 @@ def test_example_tenant_manifests_are_valid() -> None:
         ("widget_key: short", "widget_key"),
         ("unknown_key: 1", "unknown_key"),
         ("branding: {primary_color: red}", "primary_color"),
+        ("branding: {accent_color: 'url(https://x.example/a.png)'}", "accent_color"),
+        ("branding: {heading_font: 'Comic Sans; color: red'}", "heading_font"),
+        ("branding: {corner_radius: 99}", "corner_radius"),
         (
             "skills: {account_lookup: {enabled: true, provider_base_url: 'https://api.acme.com'}}",
             "requires an 'auth' block",
