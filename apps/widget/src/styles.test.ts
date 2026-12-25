@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Branding } from "./api";
-import { DEFAULT_THEME, loadTheme, saveTheme, themeVars } from "./styles";
+import { DEFAULT_THEME, hostIsDark, loadTheme, saveTheme, themeVars } from "./styles";
 
 const fern: Branding = {
   bot_name: "Fern & Fire Assistant",
@@ -74,5 +74,17 @@ describe("theme cache", () => {
     const blocked = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
     expect(loadTheme("pk_x", blocked)).toBeNull();
     expect(() => saveTheme("pk_x", fern, blocked)).not.toThrow();
+  });
+});
+
+describe("hostIsDark", () => {
+  const page = (theme?: string, classes: string[] = []) =>
+    ({ documentElement: { dataset: theme ? { theme } : {}, classList: { contains: (c: string) => classes.includes(c) } } }) as unknown as Document;
+
+  it("follows the host page's data-theme or dark class", () => {
+    expect(hostIsDark(page())).toBe(false);
+    expect(hostIsDark(page("light"))).toBe(false);
+    expect(hostIsDark(page("dark"))).toBe(true);
+    expect(hostIsDark(page(undefined, ["dark"]))).toBe(true);
   });
 });

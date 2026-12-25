@@ -21,7 +21,18 @@ from urllib.parse import quote
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from domain.commerce import Product, ProductCatalog, money, named_products, search_terms, suggest
+from domain.commerce import (
+    Product,
+    ProductCatalog,
+    label,
+    money,
+    named_products,
+    price_limit,
+    search_terms,
+    spread,
+    suggest,
+    within_budget,
+)
 from domain.knowledge import Retriever
 from domain.skills import (
     CartLine,
@@ -148,6 +159,7 @@ NO_RESULTS = (
     "Do not guess. Tell the user you don't know and offer human support (handoff tool)."
 )
 _MAX_NAMED = 5
+_MAX_BUDGET = 25
 
 
 class SiteSearchArgs(BaseModel):
@@ -193,10 +205,14 @@ class SiteSearchSkill:
         # "I don't know" threshold: the best vector match must clear min_similarity.
         # Keyword-only hits (similarity 0) never qualify on their own; below the threshold
         # only a product the question names, and the passages that mention it, count.
+        # "What do you have under $15?": the catalog answers a price ceiling directly,
+        # because no passage of the site is about "products under $15".
+        limit = price_limit(args.query)
+        budget = await self._within_budget(ctx.tenant_id, limit)
         products: list[Product] = []
         if not hits or max(h.similarity for h in hits) < min_similarity:
             products = await self._named_products(ctx.tenant_id, args.query)
-            if not products:
+            if not products and limit is None:
                 return SkillResult(content=NO_RESULTS)
             names = [p.name.lower() for p in products]
             hits = [h for h in hits if any(n in h.content.lower() for n in names)]
@@ -213,11 +229,21 @@ class SiteSearchSkill:
 
         if products:
             lines = [
-                f"- {p.name}: {money(p.price)} {cite(source(p.url, p.page_title or p.url))}"
+                f"- {label(p)}: {money(p.price)} {cite(source(p.url, p.page_title or p.url))}"
                 for p in products
             ]
             blocks.append(
                 "Products named in the question (from the site's listings):\n" + "\n".join(lines)
+            )
+        if limit is not None:
+            lines = [
+                f"- {label(p)}: {money(p.price)} {cite(source(p.url, p.page_title or p.url))}"
+                for p in budget
+            ]
+            blocks.append(
+                f"Products priced at most {money(limit)} before taxes, cheapest first (the "
+                "site's full list; name only these, with these prices):\n"
+                + ("\n".join(lines) if lines else f"none: nothing costs {money(limit)} or less.")
             )
         for hit in hits:
             title = hit.title or hit.url
@@ -228,6 +254,11 @@ class SiteSearchSkill:
             heading = f"{hit.title} > {hit.section_path}" if hit.section_path else hit.title
             blocks.append(f"Source {cite(index)} ({heading}):\n{text}")
         return SkillResult(content="\n\n---\n\n".join(blocks), citations=citations)
+
+    async def _within_budget(self, tenant_id: str, limit: Decimal | None) -> list[Product]:
+        if self._catalog is None or limit is None:
+            return []
+        return await self._catalog.priced_at_most(tenant_id, limit, _MAX_BUDGET)
 
     async def _named_products(self, tenant_id: str, query: str) -> list[Product]:
         terms = search_terms(query)
@@ -276,17 +307,35 @@ class SuggestItemsSkill:
         terms = search_terms(args.query)
         found = await self._catalog.search(ctx.tenant_id, terms, self._search_limit)
         ranked = suggest(args.query, found, max_items)
+        limit = price_limit(args.query)
+        listed = ranked  # what the model reads; ``ranked`` is what the card offers
+        if limit is not None:
+            # "a dessert under $8": the words pick the products, the ceiling filters them.
+            # "what can I get for $20": no product named, so the model reads everything that
+            # fits and the card offers a spread across that price range.
+            if ranked:
+                ranked = listed = within_budget(ranked, limit)
+            else:
+                listed = await self._catalog.priced_at_most(ctx.tenant_id, limit, _MAX_BUDGET)
+                ranked = spread(listed, max_items)
         if not ranked:
             return SkillResult(
                 content=f"{NO_MATCHING_PRODUCT}: no product on this site matches "
                 f"'{args.query}'. Tell the user, and suggest the menu or other products."
             )
-        pages = list(dict.fromkeys(p.url for p in ranked))
-        titles = {p.url: p.page_title or "Menu" for p in ranked}
+        pages = list(dict.fromkeys(p.url for p in listed))
+        titles = {p.url: p.page_title or "Menu" for p in listed}
         citations = [Citation(title=titles[url], url=url) for url in pages]
-        lines = [f"- {p.name}: {money(p.price)} {cite(pages.index(p.url))}" for p in ranked]
+        lines = [f"- {label(p)}: {money(p.price)} {cite(pages.index(p.url))}" for p in listed]
+        heading = "Products (prices before taxes and delivery):"
+        if limit is not None and listed is not ranked:
+            heading = (
+                f"Everything priced at most {money(limit)} before taxes, cheapest first. "
+                "Name only these products, with these prices; to combine several, add up "
+                "the total and keep it within the budget:"
+            )
         return SkillResult(
-            content="\n".join(["Products (prices before taxes and delivery):", *lines]),
+            content="\n".join([heading, *lines]),
             citations=citations,
             products=[
                 ProductOffer(sku=p.sku, name=p.name, price=str(p.price), url=p.url) for p in ranked

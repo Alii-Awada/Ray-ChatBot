@@ -1,6 +1,6 @@
 /** Every business rule of the pizzeria, in one place. The "Pickup & delivery" and "Hours &
- * location" pages state the same rules in words; those pages are what the chatbot reads, so keep
- * both in step. */
+ * location" sections of the Visit & info page (src/sections/) state the same rules in words; that
+ * text is what the chatbot reads, so keep both in step. */
 
 export const BUSINESS = {
   name: "Fern & Fire Pizzeria",

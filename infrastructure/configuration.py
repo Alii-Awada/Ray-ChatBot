@@ -10,8 +10,9 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from domain.tenancy import MIN_SECRET_CHARS
@@ -29,11 +30,28 @@ class CommonSettings(BaseSettings):
 
     db_pool_max: int = 10
 
+    # --- public address of the demo site; fills ${BASE_URL} in the tenant manifests ---
+    base_url: str = "http://localhost:8080"
+
     # --- Ollama ---
     ollama_base_url: str = "http://localhost:11434"
     ollama_embed_model: str = "bge-m3"
     ollama_keep_alive: str = "30m"
     ollama_timeout_s: float = 120.0
+
+    @field_validator("base_url")
+    @classmethod
+    def _base_url(cls, v: str) -> str:
+        parts = urlsplit(v.strip())
+        if parts.scheme not in {"http", "https"} or not parts.netloc:
+            raise ValueError("BASE_URL must be an http(s) URL, e.g. http://localhost:8080")
+        if parts.path not in {"", "/"} or parts.query or parts.fragment:
+            raise ValueError("BASE_URL must be scheme://host[:port], without a path")
+        return f"{parts.scheme}://{parts.netloc}"
+
+    def manifest_variables(self) -> dict[str, str]:
+        """Values for ``${NAME}`` placeholders in the tenant manifests."""
+        return {"BASE_URL": self.base_url}
 
 
 class Settings(CommonSettings):

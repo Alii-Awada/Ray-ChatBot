@@ -1,14 +1,16 @@
 // Entry point. Usage on a customer page:
 //   <script src="https://cdn.example.com/v1/widget.js"
 //           data-widget-key="pk_..." data-api-url="https://api.example.com" defer></script>
+// data-api-url may be relative ("/" = the page's own origin, when the site forwards /v1/).
 import { render } from "preact";
+import { resolveApiUrl } from "./api";
 import { App } from "./App";
 import { startFresh } from "./memory";
 import { styles } from "./styles";
 
 function mount(script: HTMLScriptElement | null): void {
   const widgetKey = script?.dataset.widgetKey;
-  const apiUrl = (script?.dataset.apiUrl ?? "").replace(/\/$/, "");
+  const apiUrl = resolveApiUrl(script?.dataset.apiUrl, document.baseURI);
   if (!widgetKey || !apiUrl) {
     console.warn("[chatbot] data-widget-key and data-api-url are required");
     return;

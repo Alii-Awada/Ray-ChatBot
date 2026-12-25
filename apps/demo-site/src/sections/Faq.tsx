@@ -26,22 +26,22 @@ const FAQ: [string, ReactNode][] = [
   [
     "How do I track my order?",
     <>
-      Use the <a href="/track">order tracking</a> page with the order number you received when you ordered (it starts
+      Use the <a href="/order#track">order tracking</a> page with the order number you received when you ordered (it starts
       with FF-).
     </>,
   ],
   ["Do you have jobs?", "We hire pizzaiolos, servers and drivers all year. Email your CV to jobs@fernandfire.example."],
 ];
 
-export function FaqPage() {
+export function FaqSection() {
   return (
     <>
-      <h1>Frequently asked questions</h1>
+      <h2>Frequently asked questions</h2>
       {FAQ.map(([question, answer]) => (
-        <section key={question}>
-          <h2>{question}</h2>
+        <details className="faq" key={question}>
+          <summary>{question}</summary>
           <p>{answer}</p>
-        </section>
+        </details>
       ))}
     </>
   );

@@ -5,7 +5,13 @@ from typing import Any
 
 import pytest
 
-from application.conversation import Orchestrator, TurnEvent, asks_about_own_order
+from application.conversation import (
+    Orchestrator,
+    TurnEvent,
+    asks_about_own_order,
+    off_topic_reply,
+    without_refusals,
+)
 from application.llm import LLMGateway, Route
 from application.skills import SkillRegistry
 from domain.conversation import HistoryTurn
@@ -372,6 +378,16 @@ async def test_order_request_answered_without_the_skill_still_gets_the_card() ->
     assert [p.sku for p in events[-2].products] == ["latte"]
 
 
+async def test_a_cheapest_pick_answered_without_tools_runs_suggest_items_too() -> None:
+    orch, provider = build_ordering(
+        [say("A coffee and pancakes, about $15."), STORE, say("Latte $4.75 [1].")]
+    )
+    events = [e async for e in orch.run_turn(ORDERING, [], "cheapest latte and pancakes?")]
+    assert [e.tool for e in events if e.kind == "tool"] == ["site_search", "suggest_items"]
+    assert "Latte" in provider.requests[-1][0][-1].content  # the picks reach the model
+    assert events[-2].kind == "products" and events[-1].result is not None
+
+
 async def test_no_card_for_questions_that_are_not_orders() -> None:
     orch, _ = build_ordering([call("site_search", query="returns"), say("You have 30 days [1].")])
     events = [e async for e in orch.run_turn(ORDERING, [], "What is your returns policy?")]
@@ -487,3 +503,40 @@ async def test_adding_to_my_cart_is_still_an_order_request() -> None:
 )
 def test_own_order_questions_are_recognized(message: str, expected: bool) -> None:
     assert asks_about_own_order(message) is expected
+
+
+async def test_citations_are_shown_at_the_sites_public_address() -> None:
+    """Pages crawled at an internal address are cited at the source's public_url."""
+    tunnel = "https://demo.devtunnels.example"
+    manifest = make_manifest(
+        allowed_origins=["https://www.acme-store.example", tunnel],
+        skills={
+            "site_search": {
+                "enabled": True,
+                "min_similarity": 0.3,
+                "sources": [
+                    {
+                        "type": "sitemap",
+                        "url": "https://www.acme-store.example/sitemap.xml",
+                        "public_url": tunnel,
+                    }
+                ],
+            }
+        },
+    )
+    orch, _ = build([call("site_search", query="returns window"), say("30 days [1].")])
+    events = [e async for e in orch.run_turn(manifest, [], "How long do I have to return?")]
+    final = events[-1].result
+    assert final is not None
+    assert [c.url for _, c in final.citations] == [f"{tunnel}/help/returns-policy"]
+
+
+def test_refused_exchanges_are_not_sent_back_to_the_model() -> None:
+    manifest = make_manifest("acme-store")
+    history = [
+        HistoryTurn("user", "What is the capital of France?"),
+        HistoryTurn("assistant", off_topic_reply(manifest, "")),
+        HistoryTurn("user", "Do you deliver?"),
+        HistoryTurn("assistant", "Yes, within 4 km."),
+    ]
+    assert without_refusals(manifest, history) == history[2:]

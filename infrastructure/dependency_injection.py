@@ -158,7 +158,9 @@ def build_conversation_deps(
 
 
 async def build_services(settings: Settings) -> AppServices:
-    tenants = TenantRegistry(load_manifest_dir(settings.tenant_manifest_dir))
+    tenants = TenantRegistry(
+        load_manifest_dir(settings.tenant_manifest_dir, settings.manifest_variables())
+    )
     db = build_database(settings, settings.database_url)
     await db.connect()
     ollama = build_ollama(settings, think=settings.ollama_think)
@@ -239,4 +241,4 @@ def build_ingestion_service(settings: IngestSettings) -> IngestionService:
         settings.embedding_dim,
         settings.db_app_role,
     )
-    return IngestionService(YamlManifestSource(), schema, pipelines)
+    return IngestionService(YamlManifestSource(settings.manifest_variables()), schema, pipelines)

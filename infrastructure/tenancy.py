@@ -9,8 +9,10 @@ Sections:
 
 from __future__ import annotations
 
+import re
 import time
 import uuid
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -26,8 +28,39 @@ class ManifestError(ValueError):
     """Raised when a manifest is unreadable or fails validation."""
 
 
-def load_manifest(source: str | Path | dict[str, Any]) -> TenantManifest:
-    """Parse a manifest from a YAML path, a YAML string, or an already-parsed dict."""
+# ``${NAME}`` placeholders in manifest strings, filled from settings (e.g. BASE_URL, the public
+# address of the site). Used when the caller passes no values, e.g. in tests.
+DEFAULT_MANIFEST_VARIABLES: Mapping[str, str] = {"BASE_URL": "http://localhost:8080"}
+_PLACEHOLDER_RE = re.compile(r"\$\{([A-Z][A-Z0-9_]*)\}")
+
+
+def _substitute(value: Any, variables: Mapping[str, str], label: str) -> Any:
+    """Fill placeholders inside string values only, after parsing, so a value can never change
+    the manifest's structure."""
+    if isinstance(value, str):
+
+        def fill(match: re.Match[str]) -> str:
+            name = match.group(1)
+            if name not in variables:
+                raise ManifestError(f"{label}: unknown placeholder ${{{name}}}")
+            return variables[name]
+
+        return _PLACEHOLDER_RE.sub(fill, value)
+    if isinstance(value, dict):
+        return {k: _substitute(v, variables, label) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_substitute(v, variables, label) for v in value]
+    return value
+
+
+def load_manifest(
+    source: str | Path | dict[str, Any], variables: Mapping[str, str] | None = None
+) -> TenantManifest:
+    """Parse a manifest from a YAML path, a YAML string, or an already-parsed dict.
+
+    ``${NAME}`` placeholders in string values are filled from ``variables``.
+    """
+    values = DEFAULT_MANIFEST_VARIABLES if variables is None else variables
     if isinstance(source, dict):
         data: Any = source
         label = "<dict>"
@@ -45,13 +78,16 @@ def load_manifest(source: str | Path | dict[str, Any]) -> TenantManifest:
             raise ManifestError(f"{label}: invalid YAML: {exc}") from exc
     if not isinstance(data, dict):
         raise ManifestError(f"{label}: manifest must be a mapping")
+    data = _substitute(data, values, label)
     try:
         return TenantManifest.model_validate(data)
     except ValidationError as exc:
         raise ManifestError(f"{label}: {exc}") from exc
 
 
-def load_manifest_dir(directory: str | Path) -> dict[str, TenantManifest]:
+def load_manifest_dir(
+    directory: str | Path, variables: Mapping[str, str] | None = None
+) -> dict[str, TenantManifest]:
     """Load every ``*.yaml``/``*.yml`` in a directory, keyed by tenant_id.
 
     Duplicate tenant ids or widget keys are rejected: either would break isolation.
@@ -62,7 +98,7 @@ def load_manifest_dir(directory: str | Path) -> dict[str, TenantManifest]:
     manifests: dict[str, TenantManifest] = {}
     keys: set[str] = set()
     for path in sorted([*root.glob("*.yaml"), *root.glob("*.yml")]):
-        manifest = load_manifest(path)
+        manifest = load_manifest(path, variables)
         if manifest.tenant_id in manifests:
             raise ManifestError(f"{path}: duplicate tenant_id {manifest.tenant_id!r}")
         if manifest.widget_key in keys:
@@ -75,8 +111,11 @@ def load_manifest_dir(directory: str | Path) -> dict[str, TenantManifest]:
 class YamlManifestSource:
     """``ManifestSource`` over YAML files on disk."""
 
+    def __init__(self, variables: Mapping[str, str] | None = None) -> None:
+        self._variables = variables
+
     def load(self, path: Path) -> TenantManifest:
-        return load_manifest(path)
+        return load_manifest(path, self._variables)
 
 
 # ---- session_tokens ----------------------------------------------------------------------------

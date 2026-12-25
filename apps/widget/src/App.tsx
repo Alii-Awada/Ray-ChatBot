@@ -4,7 +4,7 @@ import { createSession, fetchBranding, sendFeedback, streamChat } from "./api";
 import { addToHostCart, formatPrice, requestOrderSnapshot, safeUrl } from "./cart";
 import { type ChatMessage as Message, loadChat, saveChat } from "./memory";
 import { segment } from "./render";
-import { loadTheme, saveTheme, themeVars } from "./styles";
+import { DARK_VARS, hostIsDark, loadTheme, saveTheme, themeVars } from "./styles";
 
 const ChatIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -122,6 +122,14 @@ export function App({ apiUrl, widgetKey }: { apiUrl: string; widgetKey: string }
     return s;
   }
 
+  // Follow the host page's light/dark mode while it changes.
+  const [dark, setDark] = useState(() => hostIsDark(document));
+  useEffect(() => {
+    const observer = new MutationObserver(() => setDark(hostIsDark(document)));
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
     if (!open) return;
     ensureSession()
@@ -221,11 +229,11 @@ export function App({ apiUrl, widgetKey }: { apiUrl: string; widgetKey: string }
 
   const branding = session?.branding ?? cachedTheme;
   const side = branding?.position === "bottom-left" ? "left" : "right";
-  const style = themeVars(branding);
+  const style = dark ? { ...themeVars(branding), ...DARK_VARS } : themeVars(branding);
   const title = branding?.bot_name ?? "Assistant";
 
   return (
-    <div class={`root ${side}`} style={style as never} onKeyDown={(e) => e.key === "Escape" && open && close()}>
+    <div class={`root ${side}${dark ? " dark" : ""}`} style={style as never} onKeyDown={(e) => e.key === "Escape" && open && close()}>
       {open && (
         <div class="panel" role="dialog" aria-modal="false" aria-label={title}>
           <div class="header">

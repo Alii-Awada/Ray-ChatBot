@@ -9,7 +9,9 @@ Sections:
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Sequence
+from decimal import Decimal
 
 from bs4 import BeautifulSoup, Tag
 
@@ -21,12 +23,22 @@ from infrastructure.shared import Database
 # and an explicit ``tenant_id = $1`` predicate on every query.
 
 _SEARCH_SQL = """
-SELECT sku, name, price, url, page_title
+SELECT sku, name, price, url, page_title, category
   FROM catalog_items
  WHERE tenant_id = $1
-   AND (name ILIKE ANY($2::text[]) OR lower(sku) = ANY($3::text[]))
+   AND (name ILIKE ANY($2::text[]) OR category ILIKE ANY($2::text[])
+        OR lower(sku) = ANY($3::text[]))
  ORDER BY name
  LIMIT $4
+"""
+
+
+_PRICED_AT_MOST_SQL = """
+SELECT sku, name, price, url, page_title, category
+  FROM catalog_items
+ WHERE tenant_id = $1 AND price <= $2
+ ORDER BY price, name
+ LIMIT $3
 """
 
 
@@ -54,6 +66,22 @@ class PgProductCatalog:
                 price=r["price"],
                 url=r["url"],
                 page_title=r["page_title"],
+                category=r["category"],
+            )
+            for r in rows
+        ]
+
+    async def priced_at_most(self, tenant_id: str, max_price: Decimal, limit: int) -> list[Product]:
+        async with self._db.tenant_tx(tenant_id) as conn:
+            rows = await conn.fetch(_PRICED_AT_MOST_SQL, tenant_id, max_price, limit)
+        return [
+            Product(
+                sku=r["sku"],
+                name=r["name"],
+                price=r["price"],
+                url=r["url"],
+                page_title=r["page_title"],
+                category=r["category"],
             )
             for r in rows
         ]
@@ -79,14 +107,18 @@ class PgProductCatalog:
             await conn.executemany(
                 """
                 INSERT INTO catalog_items (tenant_id, sku, document_id, name, price, url,
-                                           page_title)
-                VALUES ($1, $2, $3, $4, $5, $6, $7)
+                                           page_title, category)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
                 ON CONFLICT (tenant_id, sku) DO UPDATE
                    SET document_id = EXCLUDED.document_id, name = EXCLUDED.name,
                        price = EXCLUDED.price, url = EXCLUDED.url,
-                       page_title = EXCLUDED.page_title, updated_at = now()
+                       page_title = EXCLUDED.page_title, category = EXCLUDED.category,
+                       updated_at = now()
                 """,
-                [(tenant_id, p.sku, doc_id, p.name, p.price, url, p.page_title) for p in products],
+                [
+                    (tenant_id, p.sku, doc_id, p.name, p.price, url, p.page_title, p.category)
+                    for p in products
+                ],
             )
         return len(products)
 
@@ -110,6 +142,16 @@ def _attr(tag: Tag, name: str) -> str:
     return (value or "").strip()
 
 
+def _category(tag: Tag) -> str:
+    """The product's section: its ``data-category``, else the nearest heading above it
+    ("Drinks"), without a parenthesised note ("Kids (12 and under)" -> "Kids")."""
+    text = _attr(tag, "data-category")
+    if not text:
+        heading = tag.find_previous("h2")
+        text = heading.get_text(" ", strip=True) if isinstance(heading, Tag) else ""
+    return " ".join(re.sub(r"\s*\([^)]*\)", "", text).split())[:80]
+
+
 def extract_products(html: str, url: str) -> list[Product]:
     soup = BeautifulSoup(html, "html.parser")
     title = soup.title.get_text(strip=True) if soup.title else ""
@@ -123,7 +165,10 @@ def extract_products(html: str, url: str) -> list[Product]:
         if not valid_sku(sku) or not name or price is None:
             logger.debug("product_markup_skipped", extra={"url": url, "sku": sku[:64]})
             continue
-        found.setdefault(sku, Product(sku=sku, name=name, price=price, url=url, page_title=title))
+        product = Product(
+            sku=sku, name=name, price=price, url=url, page_title=title, category=_category(tag)
+        )
+        found.setdefault(sku, product)
         if len(found) >= MAX_PRODUCTS_PER_PAGE:
             break
     return list(found.values())

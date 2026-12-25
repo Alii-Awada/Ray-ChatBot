@@ -42,6 +42,11 @@ def normalize_origin(origin: str | None) -> str | None:
     return origin.strip().rstrip("/").lower() or None
 
 
+def _origin(url: str) -> str:
+    parts = urlsplit(url)
+    return f"{parts.scheme}://{parts.netloc}".lower()
+
+
 class _Strict(BaseModel):
     """Base: unknown keys are an error, so a typo never silently disables a setting."""
 
@@ -117,6 +122,16 @@ class SiteSource(_Strict):
     recrawl: Literal["hourly", "daily", "weekly", "manual"] = "daily"
     include: list[str] = Field(default_factory=list, description="regexes a URL must match")
     exclude: list[str] = Field(default_factory=list, description="regexes that drop a URL")
+    public_url: AnyHttpUrl | None = Field(
+        default=None,
+        description="address visitors open the crawled pages at, when it differs from the crawl "
+        "address (e.g. a dev tunnel); citations and product links are shown under it",
+    )
+
+    def crawl_origins(self) -> set[str]:
+        """Origins this source crawls (``scheme://host[:port]``)."""
+        urls = [self.url, *self.urls] if self.url is not None else list(self.urls)
+        return {_origin(str(u)) for u in urls}
 
     @model_validator(mode="after")
     def _check_shape(self) -> SiteSource:
@@ -275,14 +290,33 @@ class TenantManifest(_Strict):
                 raise ValueError(f"origin {origin!r} must be scheme://host[:port]")
             if parts.path not in {"", "/"} or parts.query or parts.fragment:
                 raise ValueError(f"origin {origin!r} must not contain a path")
-            out.append(f"{parts.scheme}://{parts.netloc}".lower())  # == normalize_origin(origin)
+            normalized = f"{parts.scheme}://{parts.netloc}".lower()  # == normalize_origin(origin)
+            if normalized not in out:  # e.g. ${BASE_URL} left at its localhost default
+                out.append(normalized)
         return out
 
     @model_validator(mode="after")
     def _cross_checks(self) -> TenantManifest:
         if self.skills.account_lookup.enabled and self.auth is None:
             raise ValueError("account_lookup requires an 'auth' block (jwt_issuer, jwks_url)")
+        for src in self.skills.site_search.sources:
+            if (
+                src.public_url is not None
+                and _origin(str(src.public_url)) not in self.allowed_origins
+            ):
+                raise ValueError("site_search public_url must be one of allowed_origins")
         return self
+
+    def public_url(self, url: str) -> str:
+        """``url`` as visitors open it: a page crawled at a source's address is moved to that
+        source's ``public_url``; anything else is returned unchanged."""
+        parts = urlsplit(url)
+        origin = f"{parts.scheme}://{parts.netloc}".lower()
+        for src in self.skills.site_search.sources:
+            if src.public_url is not None and origin in src.crawl_origins():
+                public = _origin(str(src.public_url))
+                return public + url[len(origin) :]
+        return url
 
     def allowed_hosts(self) -> set[str]:
         """Hosts the bot may link to: the tenant's origins plus every configured link host."""

@@ -48,3 +48,14 @@ async def test_max_items_caps_the_offer() -> None:
     ctx = CTX.model_copy(update={"config": {**CTX.config, "max_items": 1}})
     result = await skill.run(skill.input_schema(query="classic pancakes latte"), ctx)
     assert len(result.products) == 1
+
+
+async def test_a_budget_filters_the_suggestions() -> None:
+    skill = SuggestItemsSkill(FakeCatalog())
+    named = await skill.run(skill.input_schema(query="pancakes or a latte under $5"), CTX)
+    assert [p.sku for p in named.products] == ["latte"]
+    # No product named: the cheapest that fit the budget.
+    budget = await skill.run(skill.input_schema(query="what can I get for $13?"), CTX)
+    assert [p.sku for p in budget.products] == ["latte", "buttermilk-pancakes"]
+    assert "Everything priced at most $13.00" in budget.content
+    assert "Classic Two-Egg" not in budget.content  # $13.50 is over the budget

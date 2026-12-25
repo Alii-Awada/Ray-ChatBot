@@ -15,7 +15,9 @@ COPY apps/demo-site/ ./
 RUN npm test && npm run build
 
 FROM nginx:1.27-alpine
-COPY apps/demo-site/nginx.conf /etc/nginx/conf.d/default.conf
+# A template: the image's entrypoint fills ${API_UPSTREAM} into conf.d/default.conf at start.
+COPY apps/demo-site/nginx.conf /etc/nginx/templates/default.conf.template
+ENV API_UPSTREAM=chat-api:8000
 COPY --from=site /site/dist/ /usr/share/nginx/html/
 COPY --from=widget /widget/dist/ /usr/share/nginx/widget/
 EXPOSE 8080

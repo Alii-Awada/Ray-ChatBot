@@ -104,9 +104,11 @@ CREATE TABLE IF NOT EXISTS catalog_items (
     price        numeric(12, 2) NOT NULL CHECK (price >= 0),
     url          text NOT NULL,
     page_title   text NOT NULL DEFAULT '',
+    category     text NOT NULL DEFAULT '',
     updated_at   timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (tenant_id, sku)
 );
+ALTER TABLE catalog_items ADD COLUMN IF NOT EXISTS category text NOT NULL DEFAULT '';
 CREATE INDEX IF NOT EXISTS catalog_items_url_idx ON catalog_items (tenant_id, url);
 
 -- Upgrade databases created before the layered conversation model (ADR-0005).

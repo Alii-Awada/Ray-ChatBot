@@ -1,19 +1,16 @@
 /** Every page of the site: its path, its <head> and its component. The prerender script writes
  * one HTML file per route (``/`` → index.html, ``/menu`` → menu.html). A new page also needs a
- * line in public/sitemap.xml so the chatbot indexes it (order and track are not indexed). */
+ * line in public/sitemap.xml so the chatbot indexes it (the order page is not indexed).
+ *
+ * The site used to have one page per topic; those URLs (``REDIRECTS``) now land on a section of
+ * a merged page, so old links and bookmarks keep working. */
 
 import type { ComponentType } from "react";
-import { AllergensPage } from "./pages/Allergens";
-import { CateringPage } from "./pages/Catering";
-import { ContactPage } from "./pages/Contact";
-import { FaqPage } from "./pages/Faq";
 import { HomePage } from "./pages/Home";
-import { HoursPage } from "./pages/Hours";
+import { InfoPage } from "./pages/Info";
 import { MenuPage } from "./pages/Menu";
 import { NotFoundPage } from "./pages/NotFound";
 import { OrderPage } from "./pages/Order";
-import { OrderingPage } from "./pages/Ordering";
-import { TrackPage } from "./pages/Track";
 
 export interface Route {
   path: string;
@@ -35,48 +32,23 @@ export const ROUTES: Route[] = [
   {
     path: "/menu",
     title: "Menu" + SUFFIX,
-    description: "Full menu with prices: red and white wood-fired pizzas, small plates, salads, desserts and drinks.",
+    description:
+      "Full menu with prices: red and white wood-fired pizzas, small plates, salads, desserts and drinks; allergens and dietary needs.",
     Page: MenuPage,
   },
   {
-    path: "/ordering",
-    title: "Pickup & delivery" + SUFFIX,
-    description: "Online ordering hours, delivery area, fees, minimum, payment, taxes, tips, cancellations and refunds.",
-    Page: OrderingPage,
+    path: "/info",
+    title: "Visit & info" + SUFFIX,
+    description:
+      "Hours and location, pickup and delivery, payment and refunds, events and catering, FAQ and contact.",
+    Page: InfoPage,
   },
-  {
-    path: "/hours-location",
-    title: "Hours & location" + SUFFIX,
-    description: "Opening hours, address, parking, transit, reservations and accessibility.",
-    Page: HoursPage,
-  },
-  {
-    path: "/allergens",
-    title: "Allergens & dietary needs" + SUFFIX,
-    description: "Allergens, gluten-free crust, vegan and vegetarian options, nuts and substitutions.",
-    Page: AllergensPage,
-  },
-  {
-    path: "/catering",
-    title: "Events & catering" + SUFFIX,
-    description: "Pizza party trays, mobile wood-fired oven and private room for groups.",
-    Page: CateringPage,
-  },
-  { path: "/faq", title: "FAQ" + SUFFIX, description: "Answers to common questions about Fern & Fire.", Page: FaqPage },
-  { path: "/contact", title: "Contact" + SUFFIX, description: "Phone, email and address of Fern & Fire Pizzeria.", Page: ContactPage },
   {
     path: "/order",
     title: "Your order" + SUFFIX,
-    description: "Review your order and choose pickup or delivery.",
+    description: "Review your order, choose pickup or delivery, and track it.",
     noindex: true,
     Page: OrderPage,
-  },
-  {
-    path: "/track",
-    title: "Track your order" + SUFFIX,
-    description: "Follow the status of an online order.",
-    noindex: true,
-    Page: TrackPage,
   },
 ];
 
@@ -86,6 +58,17 @@ export const NOT_FOUND: Route = {
   description: "This page does not exist.",
   noindex: true,
   Page: NotFoundPage,
+};
+
+/** Old page → where its content lives now. The query string is kept (``/track?n=FF-12345``). */
+export const REDIRECTS: Record<string, string> = {
+  "/ordering": "/info#delivery",
+  "/hours-location": "/info#hours",
+  "/catering": "/info#catering",
+  "/faq": "/info#faq",
+  "/contact": "/info#contact",
+  "/allergens": "/menu#allergens",
+  "/track": "/order#track",
 };
 
 /** "/menu", "/menu/", "/menu.html" and "/index.html" all name a route. */
@@ -100,6 +83,14 @@ export function findRoute(pathname: string): Route {
   return ROUTES.find((r) => r.path === p) ?? NOT_FOUND;
 }
 
-export function outputFile(route: Route): string {
-  return route.path === "/" ? "index.html" : `${route.path.slice(1)}.html`;
+/** Where an old URL now points (with its query string), or null for a current page. */
+export function redirectTarget(pathname: string, search = ""): string | null {
+  const target = REDIRECTS[normalizePath(pathname)];
+  if (!target) return null;
+  const [path, hash] = target.split("#");
+  return `${path}${search}${hash ? `#${hash}` : ""}`;
+}
+
+export function outputFile(path: string): string {
+  return path === "/" ? "index.html" : `${path.slice(1)}.html`;
 }

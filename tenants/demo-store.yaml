@@ -6,9 +6,12 @@ tenant_id: demo-store
 version: 1
 # Public, not a secret: bound to allowed_origins below.
 widget_key: pk_demo_store_0123456789abcdef
+# ${BASE_URL} is the site's public address, from BASE_URL in .env (default
+# http://localhost:8080, e.g. a dev tunnel URL to show the demo on another device).
 allowed_origins:
   - "http://localhost:5173"
   - "http://localhost:8080"
+  - "${BASE_URL}"
 
 branding:
   bot_name: "Fern & Fire Assistant"
@@ -53,39 +56,42 @@ skills:
     min_similarity: 0.45
     sources:
       - type: sitemap
+        # Crawled from inside Docker, so this stays on localhost; visitors see the pages
+        # (citations, product links) at BASE_URL.
         url: "http://localhost:8080/sitemap.xml"
+        public_url: "${BASE_URL}"
         recrawl: daily
   page_navigator:
     enabled: true
     links:
-      menu: "http://localhost:8080/menu"
-      order: "http://localhost:8080/order"
-      track order: "http://localhost:8080/track"
-      pickup and delivery: "http://localhost:8080/ordering"
-      hours and location: "http://localhost:8080/hours-location"
-      allergens: "http://localhost:8080/allergens"
-      events and catering: "http://localhost:8080/catering"
-      faq: "http://localhost:8080/faq"
-      contact: "http://localhost:8080/contact"
+      menu: "${BASE_URL}/menu"
+      order: "${BASE_URL}/order"
+      track order: "${BASE_URL}/order#track"
+      pickup and delivery: "${BASE_URL}/info#delivery"
+      hours and location: "${BASE_URL}/info#hours"
+      allergens: "${BASE_URL}/menu#allergens"
+      events and catering: "${BASE_URL}/info#catering"
+      faq: "${BASE_URL}/info#faq"
+      contact: "${BASE_URL}/info#contact"
   account_lookup:
     enabled: false
   # Read-only ordering help: the bot suggests pizzas and other menu items with prices; the widget shows an
   # "Add to order" card that adds them to the site's own cart, and Checkout opens /order.
   suggest_items:
     enabled: true
-    checkout_url: "http://localhost:8080/order"
+    checkout_url: "${BASE_URL}/order"
     max_items: 5
   # Read-only: the bot reads the cart and recent orders the site shares from the visitor's
   # browser (sent by the widget with each message) and answers about them; it changes nothing.
   view_order:
     enabled: true
-    cart_url: "http://localhost:8080/order"
-    track_url: "http://localhost:8080/track"
+    cart_url: "${BASE_URL}/order"
+    track_url: "${BASE_URL}/order"
   handoff:
     enabled: true
     channels:
       email: hello@fernandfire.example
-      url: "http://localhost:8080/contact"
+      url: "${BASE_URL}/info#contact"
 
 limits:
   requests_per_minute_per_ip: 20

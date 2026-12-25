@@ -593,7 +593,13 @@ function Invoke-Dev {
     Write-Step 'Starting Postgres (127.0.0.1:5433) and the demo website in Docker'
     & docker compose stop chat-api *> $null   # frees port 8000 for the native API
     Test-PortsFree @(8000)
-    Invoke-Compose -Dev @('up', '-d', '--build', 'postgres', 'migrate', 'demo-site') 'Starting Postgres'
+    # The site's nginx forwards /v1/ to the API, which runs on the host in dev mode.
+    $env:API_UPSTREAM = 'host.docker.internal:8000'
+    try {
+        Invoke-Compose -Dev @('up', '-d', '--build', 'postgres', 'migrate', 'demo-site') 'Starting Postgres'
+    } finally {
+        Remove-Item Env:API_UPSTREAM -ErrorAction SilentlyContinue
+    }
     $deadline = (Get-Date).AddMinutes(3)
     do {
         Start-Sleep -Seconds 2

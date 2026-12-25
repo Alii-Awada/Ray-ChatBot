@@ -3,12 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Light or dark before the first paint: the visitor's choice (header toggle), else the system's. -->
+<script>
+try {
+  var t = localStorage.getItem("ff-theme");
+  if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  document.documentElement.dataset.theme = t;
+} catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
 <!--app-head-->
 <script type="module" src="/src/entry-client.tsx"></script>
 </head>
 <body>
 <div id="root"><!--app-html--></div>
-<script src="http://localhost:8080/widget/widget.js" data-widget-key="pk_demo_store_0123456789abcdef"
-        data-api-url="http://localhost:8000" defer></script>
+<!-- Same-origin paths: the site's server forwards /v1/ to the chat API, so the demo works at
+     any address (localhost or BASE_URL, e.g. a dev tunnel) with one port. -->
+<script src="/widget/widget.js" data-widget-key="pk_demo_store_0123456789abcdef"
+        data-api-url="/" defer></script>
 </body>
 </html>

@@ -102,3 +102,17 @@ async def test_handoff_lists_configured_channels() -> None:
     assert "s@a.com" in res.content and res.citations[0].url == "https://a/contact"
     none = await HandoffSkill().run(HandoffArgs(), ctx({"channels": {}}))
     assert "No human support" in none.content
+
+
+async def test_site_search_answers_a_price_ceiling_from_the_catalog() -> None:
+    sorbet = Product("lemon-sorbet", "Lemon Sorbet", Decimal("6.50"), MENU, "Menu")
+    lemonade = Product("house-lemonade", "House Lemonade", Decimal("5.00"), MENU, "Menu")
+    r = FakeRetriever([hit(MENU, 0.30, "Diavola $21.00")])  # nothing passes the threshold
+    skill = SiteSearchSkill(r, FakeCatalog([DIAVOLA, sorbet, lemonade]))
+    res = await skill.run(SiteSearchArgs(query="what products under 10$ we have?"), ctx({}))
+    assert "priced at most $10.00" in res.content
+    assert res.content.index("House Lemonade: $5.00") < res.content.index("Lemon Sorbet: $6.50")
+    assert "Diavola" not in res.content and [c.url for c in res.citations] == [MENU]
+
+    none = await skill.run(SiteSearchArgs(query="anything under $2?"), ctx({}))
+    assert "none: nothing costs $2.00 or less" in none.content

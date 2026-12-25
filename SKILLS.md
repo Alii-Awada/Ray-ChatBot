@@ -26,6 +26,12 @@ Flow on the demo site:
 5. One click on **Add to order** fires `chatbot:add-to-cart` on `window` with `{id, name, price, qty: 1, url}`. The site adds the product to its own cart. The demo site does this in `apps/demo-site/src/store/chatbotBridge.ts`: it accepts only products on its own menu, at the menu's price, and adds them through its order store. The site calls `preventDefault()` on the event to confirm. The button then shows "Added ×n". If no site handler accepts it, the card says so and links to the product's page.
 6. **Checkout** opens `checkout_url` (`/order`). There the visitor enters their name, pickup or delivery, and the time, then places the order. The website's own rules apply: hours, delivery area, minimum order, taxes.
 
+Budgets, sections and the cheapest pick (`domain/commerce.py`):
+
+- **Price ceilings and budgets.** `price_limit` reads "under $15", "less than 10", "moins de 12 €" or "ب ٢٠$" (Arabic-Indic digits count). With a limit, `suggest_items` keeps only products at or below it. If no product name matches, it lists the whole catalog at or below the limit, cheapest first (`ProductCatalog.priced_at_most`), and shows a spread of them on the card. `site_search` adds the same list to its result, so "what do you have under $10?" is answered from the catalog even when no page passage is close enough. A number without a currency counts only after a ceiling word, so "a pizza for 2" or "a table for 4 at 19:00" sets no limit.
+- **Menu sections.** Each product keeps its section (`catalog_items.category`, from `data-category` or the nearest `<h2>` above it). Section words and their synonyms match it: "a drink" → Drinks, "an appetiser"/"starter" → Small plates, "a food"/"a meal" → pizzas, "for my kid" → Kids. Product lines read "Name (Section)".
+- **Cheapest and combos.** "Cheapest", "lowest" or "minimum" sorts each part of the request by price. So "a drink, a food and an appetiser for the lowest price" offers the cheapest drink, pizza and small plate. When the model answers such a request without tools and the scope judge says STORE, the engine runs `suggest_items` along with the forced `site_search` (`wants_a_pick` in `application/conversation.py`). That way the answer uses real prices and the card appears.
+
 What keeps it read-only:
 
 - `side_effects = False`. The skill only reads the catalog.
@@ -100,7 +106,7 @@ skills:
   view_order:
     enabled: true
     cart_url: "http://localhost:8080/order"    # required when enabled
-    track_url: "http://localhost:8080/track"   # optional; ?n=<order number> is added
+    track_url: "http://localhost:8080/order"   # optional; ?n=<order number> is added
 ```
 
 To share your own site's cart, listen for the event:

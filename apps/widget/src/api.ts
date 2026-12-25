@@ -59,6 +59,19 @@ export class ApiError extends Error {
   }
 }
 
+/** The API base URL from the script's data-api-url, resolved against the page ("/" = the
+ * page's own origin), without a trailing slash; "" when missing or not http(s). */
+export function resolveApiUrl(raw: string | undefined, pageUrl: string): string {
+  if (!raw?.trim()) return "";
+  try {
+    const url = new URL(raw.trim(), pageUrl);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+    return url.href.replace(/\/+$/, "");
+  } catch {
+    return "";
+  }
+}
+
 export async function createSession(apiUrl: string, widgetKey: string): Promise<Session> {
   const resp = await fetch(`${apiUrl}/v1/session`, {
     method: "POST",

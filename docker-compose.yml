@@ -114,6 +114,9 @@ services:
     restart: unless-stopped
     # ingest shares this container's network (and hosts file), so it inherits this entry.
     extra_hosts: ["host.docker.internal:host-gateway"]
+    # nginx forwards /v1/ here (chatbot.ps1 dev points it at the API running on the host).
+    environment:
+      API_UPSTREAM: ${API_UPSTREAM:-chat-api:8000}
     ports: ["127.0.0.1:8080:8080"]
 
   # Crawls and indexes the demo tenant. Shares demo-site's network namespace so the
@@ -127,6 +130,7 @@ services:
     command: ["python", "-m", "ingestion", "crawl", "/app/tenants/demo-store.yaml"]
     environment:
       <<: *ollama-env
+      BASE_URL: ${BASE_URL:-http://localhost:8080}
       DATABASE_URL: postgresql://chatbot_app:${APP_DB_PASSWORD:-chatbot_app_dev_only}@postgres:5432/chatbot
     volumes: ["./tenants:/app/tenants:ro"]
     depends_on:
@@ -142,6 +146,8 @@ services:
       ENVIRONMENT: ${ENVIRONMENT:-dev}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env (48+ random characters)}
+      # Public address of the demo site: allowed origin and link base in the manifests.
+      BASE_URL: ${BASE_URL:-http://localhost:8080}
       DATABASE_URL: postgresql://chatbot_app:${APP_DB_PASSWORD:-chatbot_app_dev_only}@postgres:5432/chatbot
       OLLAMA_THINK: ${OLLAMA_THINK:-false}
       OLLAMA_FALLBACK_MODEL: ${OLLAMA_FALLBACK_MODEL:-none}

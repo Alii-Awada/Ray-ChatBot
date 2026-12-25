@@ -6,5 +6,10 @@ import { defineConfig } from "vite";
 export default defineConfig({
   plugins: [react()],
   build: { target: "es2022" },
+  // `npm run dev`: the page loads /widget/widget.js and calls /v1/ on its own origin (index.html),
+  // so forward them to the running stack, as nginx does in Docker.
+  server: {
+    proxy: { "/widget": "http://localhost:8080", "/v1": "http://localhost:8080" },
+  },
   test: { environment: "jsdom" },
 } as never);

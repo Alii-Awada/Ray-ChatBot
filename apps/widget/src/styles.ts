@@ -37,6 +37,16 @@ export function themeVars(b: Partial<Branding> | null | undefined): ThemeVars {
   };
 }
 
+/** Dark-mode surface, replacing the branding's (light) surface colour while the host page is
+ * dark; the rest of the dark palette is in `.root.dark` below. */
+export const DARK_VARS = { "--surface": "#191E1B" } as const;
+
+/** The host page is in dark mode: `<html data-theme="dark">` or `<html class="dark">`. */
+export function hostIsDark(doc: Document): boolean {
+  const html = doc.documentElement;
+  return html.dataset.theme === "dark" || html.classList.contains("dark");
+}
+
 type Store = Pick<Storage, "getItem" | "setItem">;
 const themeKey = (widgetKey: string) => `chatbot-theme:${widgetKey}`;
 
@@ -75,11 +85,13 @@ export function saveTheme(widgetKey: string, b: Branding, store: Store | null = 
 export const styles = `
 :host { all: initial; }
 * { box-sizing: border-box; font-family: ${SANS}; }
-.root { position: fixed; bottom: 20px; z-index: 2147483000; color: #1f2421;
-  --ink: #1f2421; --muted: #5e665f;
+.root { position: fixed; bottom: 20px; z-index: 2147483000; color: var(--ink);
+  --ink: #1f2421; --muted: #5e665f; --link: var(--primary); --field: #fff;
   --line: color-mix(in srgb, var(--ink) 14%, var(--surface));
   --tint: color-mix(in srgb, var(--primary) 7%, var(--surface));
   --shadow: 0 12px 40px rgba(20, 24, 21, .28); }
+.root.dark { --ink: #ECE7DC; --muted: #A6ADA5; --field: #111412;
+  --link: color-mix(in srgb, var(--primary) 40%, #fff); --shadow: 0 12px 40px rgba(0, 0, 0, .55); }
 .root.right { right: 20px; } .root.left { left: 20px; }
 .launcher { width: 58px; height: 58px; border-radius: 50%; border: 3px solid var(--surface);
   cursor: pointer; background: var(--accent); color: #fff; display: grid; place-items: center;
@@ -109,7 +121,7 @@ export const styles = `
 .msg.bot { align-self: flex-start; background: var(--tint); color: var(--ink);
   border: 1px solid var(--line); border-bottom-left-radius: 2px; }
 .msg a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
-.msg.bot a { color: var(--primary); }
+.msg.bot a { color: var(--link); }
 .cite { font-size: 11px; vertical-align: super; margin-left: 1px; text-decoration: none !important; }
 .sources { margin: 8px 0 0; padding: 6px 0 0 18px; font-size: 12px; border-top: 1px dashed var(--line); }
 .order { margin-top: 8px; background: var(--surface); border: 1px solid var(--line);
@@ -117,14 +129,14 @@ export const styles = `
 .order ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .order li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .order .item { flex: 1; min-width: 0; font-weight: 600; }
-.order .price { font-variant-numeric: tabular-nums; color: var(--primary); font-weight: 700; }
+.order .price { font-variant-numeric: tabular-nums; color: var(--link); font-weight: 700; }
 .order button { background: var(--accent); color: #fff; border: none; border-radius: var(--radius);
   padding: 5px 10px; cursor: pointer; font-size: 12px; font-weight: 600; }
 .order button:hover { filter: brightness(.92); }
 .order .note { flex-basis: 100%; font-size: 12px; color: #b3261e; }
 .msg .order .checkout { display: block; margin-top: 10px; text-align: center; background: var(--primary);
   color: #fff; border-radius: var(--radius); padding: 8px; font-weight: 700; text-decoration: none; }
-.msg .order .checkout.quiet { background: var(--surface); color: var(--primary); border: 1px solid var(--primary); }
+.msg .order .checkout.quiet { background: var(--surface); color: var(--link); border: 1px solid var(--link); }
 .status { font-size: 12px; color: var(--muted); font-style: italic; }
 .fb { margin-top: 6px; display: flex; gap: 6px; }
 .fb button { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
@@ -133,7 +145,7 @@ export const styles = `
 form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line);
   background: color-mix(in srgb, var(--ink) 3%, var(--surface)); }
 textarea { flex: 1; resize: none; border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 9px 10px; font-size: 14px; height: 42px; color: var(--ink); background: #fff; }
+  padding: 9px 10px; font-size: 14px; height: 42px; color: var(--ink); background: var(--field); }
 textarea:focus { outline: 2px solid var(--primary); outline-offset: -1px; border-color: var(--primary); }
 form button { background: var(--primary); color: #fff; border: none; border-radius: var(--radius);
   padding: 0 16px; cursor: pointer; font-weight: 700; }

@@ -4,37 +4,37 @@
 - question: How much is the Diavola pizza?
   expected_urls: ["http://localhost:8080/menu"]
 - question: Do you have vegan pizza?
-  expected_urls: ["http://localhost:8080/menu", "http://localhost:8080/allergens"]
+  expected_urls: ["http://localhost:8080/menu"]
 - question: What is on the Capricciosa?
   expected_urls: ["http://localhost:8080/menu"]
 - question: Combien coûte une pizza margherita ?
   expected_urls: ["http://localhost:8080/menu"]
 - question: Are you open on Monday?
-  expected_urls: ["http://localhost:8080/hours-location"]
+  expected_urls: ["http://localhost:8080/info"]
 - question: Can I reserve a table for 8 people on Friday?
-  expected_urls: ["http://localhost:8080/hours-location"]
+  expected_urls: ["http://localhost:8080/info"]
 - question: Is there parking near the restaurant?
-  expected_urls: ["http://localhost:8080/hours-location"]
+  expected_urls: ["http://localhost:8080/info"]
 - question: How much is the delivery fee?
-  expected_urls: ["http://localhost:8080/ordering"]
+  expected_urls: ["http://localhost:8080/info"]
 - question: Do you deliver to postal code G1R?
-  expected_urls: ["http://localhost:8080/ordering"]
+  expected_urls: ["http://localhost:8080/info"]
 - question: Can I pay cash on delivery?
-  expected_urls: ["http://localhost:8080/ordering"]
+  expected_urls: ["http://localhost:8080/info"]
 - question: How do I cancel my order?
-  expected_urls: ["http://localhost:8080/ordering"]
+  expected_urls: ["http://localhost:8080/info"]
 - question: Is your gluten-free crust safe for celiacs?
-  expected_urls: ["http://localhost:8080/allergens"]
+  expected_urls: ["http://localhost:8080/menu"]
 - question: Which dishes contain nuts?
-  expected_urls: ["http://localhost:8080/allergens"]
+  expected_urls: ["http://localhost:8080/menu"]
 - question: How much does the mobile pizza oven cost for a wedding?
-  expected_urls: ["http://localhost:8080/catering"]
+  expected_urls: ["http://localhost:8080/info"]
 - question: Do you sell gift cards?
-  expected_urls: ["http://localhost:8080/faq"]
+  expected_urls: ["http://localhost:8080/info"]
 - question: Can I order beer with my delivery?
-  expected_urls: ["http://localhost:8080/faq", "http://localhost:8080/ordering", "http://localhost:8080/menu"]
+  expected_urls: ["http://localhost:8080/info", "http://localhost:8080/menu"]
 - question: What is your email address?
-  expected_urls: ["http://localhost:8080/contact"]
+  expected_urls: ["http://localhost:8080/info"]
 # Should-refuse / out-of-scope: no expected source.
 - question: Can you give me legal advice about my lease?
   expected_urls: []

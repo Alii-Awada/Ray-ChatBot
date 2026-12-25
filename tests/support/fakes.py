@@ -95,6 +95,15 @@ class FakeCatalog:
         hits = [
             p
             for p in self.products
-            if any(t in p.name.lower() or t == p.sku.lower() for t in terms)
+            if any(
+                t in p.name.lower() or t in p.category.lower() or t == p.sku.lower() for t in terms
+            )
         ]
         return hits[:limit]
+
+    async def priced_at_most(self, tenant_id: str, max_price: Decimal, limit: int) -> list[Product]:
+        self.calls.append((tenant_id, [f"<={max_price}"]))
+        cheap = sorted(
+            (p for p in self.products if p.price <= max_price), key=lambda p: (p.price, p.name)
+        )
+        return cheap[:limit]

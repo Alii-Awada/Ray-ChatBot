@@ -52,6 +52,12 @@ async def test_products_are_indexed_searched_and_isolated_per_tenant(
         "buttermilk-pancakes",
     }
     assert await catalog.search("tenant-a", ["100%_"], 10) == []  # LIKE wildcards are literal
+    cheap = await catalog.priced_at_most("tenant-a", Decimal("12.00"), 10)
+    assert [(p.sku, p.price) for p in cheap] == [
+        ("latte", Decimal("4.75")),
+        ("buttermilk-pancakes", Decimal("12.00")),
+    ]
+    assert await catalog.priced_at_most("tenant-b", Decimal("5.00"), 10) == []  # 9.99 there
 
 
 async def test_products_follow_their_page(db: Any) -> None:

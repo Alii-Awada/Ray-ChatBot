@@ -1,9 +1,9 @@
 import { BUSINESS } from "../data/business";
 
-export function ContactPage() {
+export function ContactSection() {
   return (
     <>
-      <h1>Contact us</h1>
+      <h2>Contact us</h2>
       <p>
         Phone: {BUSINESS.phone}, answered during opening hours (Tuesday to Thursday 11:30 to 21:30, Friday and Saturday
         11:30 to 23:00, Sunday 12:00 to 21:00).
@@ -16,7 +16,7 @@ export function ContactPage() {
         Events and catering: {BUSINESS.eventsEmail}. Jobs: {BUSINESS.jobsEmail}.
       </p>
       <p>
-        Address: {BUSINESS.address}. See <a href="/hours-location">Hours &amp; location</a>.
+        Address: {BUSINESS.address}. See <a href="/info#hours">Hours &amp; location</a>.
       </p>
     </>
   );
